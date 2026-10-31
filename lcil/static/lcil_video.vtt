@@ -1,0 +1,195 @@
+WEBVTT
+
+00:00:00.700 --> 00:00:04.895
+Can a robot learn from demonstrations that are mostly imperfect?
+
+00:00:05.095 --> 00:00:08.010
+Yes, if we tell it what went wrong, in language.
+
+00:00:08.210 --> 00:00:14.838
+We investigate this problem and propose Language-Critique
+Imitation Learning from Suboptimal Demonstrations.
+
+00:00:16.488 --> 00:00:23.650
+Let's start with the problem. Imitation learning trains
+a robot policy by copying expert demonstrations.
+
+00:00:23.850 --> 00:00:31.332
+But expert data is expensive, and a small dataset gives
+a brittle policy that fails when things drift off course.
+
+00:00:31.532 --> 00:00:35.473
+A cheaper option is to add many imperfect demonstrations.
+
+00:00:35.673 --> 00:00:38.888
+They contain useful behavior, but also mistakes.
+
+00:00:39.088 --> 00:00:43.486
+So the question is: how do we tell the
+policy which parts to learn from?
+
+00:00:45.136 --> 00:00:55.880
+How do existing methods handle this? Most of them answer with a single number per state
+or trajectory: a confidence score, a discriminator weight, an importance weight.
+
+00:00:56.080 --> 00:00:58.037
+A number can rank behaviors.
+
+00:00:58.237 --> 00:01:03.479
+But it cannot say which stage of the task you
+are in, what went wrong, or how to fix it.
+
+00:01:05.129 --> 00:01:07.987
+Here is our idea: use language instead.
+
+00:01:08.187 --> 00:01:12.106
+Every state-action pair gets a short critique with three parts.
+
+00:01:12.306 --> 00:01:14.921
+Task progress: what you should be doing now.
+
+00:01:15.121 --> 00:01:18.718
+Action optimality: whether this action is good or bad.
+
+00:01:18.918 --> 00:01:21.447
+And movement guidance: how to correct it.
+
+00:01:23.097 --> 00:01:25.151
+So, where do the labels come from?
+
+00:01:25.351 --> 00:01:34.383
+We build a lightweight generator that reads simple task features, like distance
+to the object or gripper status, and fills in a structured template.
+
+00:01:34.583 --> 00:01:41.054
+The same framework also works with labels written by
+an off-the-shelf vision-language model, or by people.
+
+00:01:42.704 --> 00:01:53.679
+Now, how do we train a policy with these labels? To learn directly from language, we
+distill the generator into a small, differentiable language model: the LLM-Captioner.
+
+00:01:53.879 --> 00:01:59.685
+It is trained on all the data, good and bad,
+so it learns what expert behavior sounds like.
+
+00:01:59.885 --> 00:02:09.425
+Then, during policy training, we ask one question: does the policy's action
+make the expert's critique as likely as the expert's own action did?
+
+00:02:09.625 --> 00:02:17.917
+If not, the gap becomes a loss, and the gradient flows through the
+captioner into the policy. We call this the language-critique loss.
+
+00:02:18.117 --> 00:02:27.479
+It plugs into standard behavior cloning and into diffusion policies,
+giving LC-BC and LC-DP, and it adds no cost at test time.
+
+00:02:27.679 --> 00:02:33.902
+We also show that, under stated assumptions, this
+loss upper-bounds the gap to expert performance.
+
+00:02:35.552 --> 00:02:46.426
+Does it work? We test on seven tasks across navigation, driving, and manipulation,
+including a multimodal multi-stage task and two dexterous-hand tasks.
+
+00:02:46.626 --> 00:02:58.238
+LC-BC and LC-DP reach the highest average success rate in their policy families:
+about six points over behavior cloning, and three points over diffusion policy.
+
+00:02:58.438 --> 00:03:06.780
+The largest gains are on Box-Close and BlockPush for the feedforward
+policy, and on Relocate and BlockPush for the diffusion policy.
+
+00:03:06.980 --> 00:03:16.190
+Both also beat variants that compress the same labels into a scalar
+score or into categorical targets, on average and on most tasks.
+
+00:03:17.840 --> 00:03:25.632
+Next, we make the data harder. Real expert data is often
+noisy, so we drop the clean expert set entirely.
+
+00:03:25.832 --> 00:03:42.268
+From a single mixed dataset, we pick a pseudo-expert set by keeping runs of N consecutive steps whose action is labeled good.
+Larger N filters more strictly, and the share of true expert samples rises from thirty-three to eighty-seven percent.
+
+00:03:42.468 --> 00:03:50.526
+LC-BC and LC-DP are the best in their families at every
+N, and the margins are largest on the noisiest sets.
+
+00:03:50.726 --> 00:04:03.438
+At N equals three, LC-BC reaches seventy-eight percent, against sixty-five for the next
+best method. At N equals two, LC-DP reaches seventy percent, against fifty-nine.
+
+00:04:05.088 --> 00:04:19.609
+What if expert data is not noisy, but scarce? Expert demonstrations are the expensive part. So we shrink
+the expert set to two, five, ten, and one hundred percent, keeping all the suboptimal data and its labels.
+
+00:04:19.809 --> 00:04:26.196
+With only ten percent of the expert data, LC-BC
+matches behavior cloning trained on all of it.
+
+00:04:26.396 --> 00:04:32.488
+With five percent, LC-DP is within two points
+of diffusion policy trained on all of it.
+
+00:04:32.688 --> 00:04:36.266
+At every budget, both improve over their base policies.
+
+00:04:37.916 --> 00:04:44.075
+Now let's look inside the critique. Which parts matter?
+We ablate the three components on Box-Close.
+
+00:04:44.275 --> 00:04:53.421
+For the feedforward policy, several subsets help; progress plus guidance
+even scores slightly higher than the full label, within seed variance.
+
+00:04:53.621 --> 00:05:01.786
+For the diffusion policy, only the full label improves over the
+baseline. The three parts are complementary, not redundant.
+
+00:05:03.436 --> 00:05:10.686
+Do the labels have to come from our generator? We replace
+it with o4-mini, a general-purpose vision-language model.
+
+00:05:10.886 --> 00:05:24.228
+With a larger, 360-million-parameter captioner, VLM labels match our generator for LC-DP,
+and clearly beat behavior cloning for LC-BC, though they stay below our generator.
+
+00:05:24.428 --> 00:05:32.571
+VLM labels are longer and more varied, and they are often wrong
+about movement direction, which turns out to be the bottleneck.
+
+00:05:32.771 --> 00:05:43.217
+Human-written critiques also work: in the two-percent expert-data setting, they improve
+over behavior cloning by twenty points and over diffusion policy by three.
+
+00:05:44.867 --> 00:05:52.617
+Finally, what is it about language that helps? We vary four properties:
+accuracy, compactness, word meaning, and pretraining.
+
+00:05:52.817 --> 00:06:00.229
+Accuracy is essential: shuffling the labels, with the
+same words and format, erases almost the entire gain.
+
+00:06:00.429 --> 00:06:03.384
+Compact labels help, and verbose ones hurt.
+
+00:06:03.584 --> 00:06:17.999
+The feedforward policy benefits from any accurate, compact signal, even categorical targets. The diffusion
+policy improves only when the labels are accurate, compact, and expressed in pretrained natural language.
+
+00:06:19.649 --> 00:06:25.666
+To sum up: language critiques turn imperfect
+demonstrations into informative supervision.
+
+00:06:25.866 --> 00:06:39.834
+They describe task progress, judge each action, and say how to correct it. A small, differentiable captioner
+turns them into a loss that plugs into behavior cloning and diffusion policies, with no cost at test time.
+
+00:06:40.034 --> 00:06:49.278
+They help most when expert data is scarce or noisy, and the labels can
+come from a rule-based generator, a vision-language model, or people.
+
+00:06:49.478 --> 00:06:52.489
+The paper is on arXiv. Thanks for watching.

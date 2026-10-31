@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Language-Critique Imitation Learning from Suboptimal Demonstrations</title>
+  <meta name="description" content="LC-IL: offline imitation learning from expert and suboptimal demonstrations with structured language critiques instead of scalar scores. Paper, video, method, full results and BibTeX.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Language-Critique Imitation Learning from Suboptimal Demonstrations">
+  <meta property="og:description" content="Learning robot policies from imperfect demonstrations with language critiques that say what stage the task is in, whether the action is good, and how to correct it.">
+  <meta property="og:url" content="https://chyang25.github.io/lcil/">
+  <meta property="og:image" content="https://chyang25.github.io/lcil/static/video_poster.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="static/logo_rll.png" type="image/png">
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top__in">
+    <a class="top__brand" href="#top"><img src="static/logo_rll.png" alt="" width="28" height="28"> LC-IL</a>
+    <nav class="top__nav" aria-label="Sections">
+      <a href="#video">Video</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#idea">Idea</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#degraded">Degraded data</a>
+      <a href="#ablations">Ablations</a>
+      <a href="#qualitative">Rollouts</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============================================================ HEADER -->
+  <section class="hero wrap">
+    <p class="venue">CoRL 2026 Workshops &middot; <a href="https://sites.google.com/view/lfcworkshopcorl2026/home" target="_blank" rel="noopener" title="Workshop on Learning from Corrections and Interventions">LfC</a> &amp; <a href="https://workshop.oopsie-data.com/" target="_blank" rel="noopener" title="&ldquo;Oops, I Erred&rdquo;: Collecting, Curating and Using Imperfect Data for Realistic Scenarios">Oopsie</a></p>
+    <h1 class="title">Language-Critique Imitation Learning<br class="br-wide"> from Suboptimal Demonstrations</h1>
+
+    <ul class="authors" aria-label="Authors">
+<li class="au"><img src="static/author_yang.jpg" alt="" width="104" height="104"><div class="au__n"><a href="https://chyang25.github.io/" target="_blank" rel="noopener">Chih-Han Yang</a><sup>1</sup></div></li>
+<li class="au"><img src="static/author_wu.jpg" alt="" width="104" height="104"><div class="au__n"><a href="https://jaywu109.github.io/" target="_blank" rel="noopener">Dai-Jie Wu</a><sup>2*</sup></div></li>
+<li class="au"><img src="static/author_huang.jpg" alt="" width="104" height="104"><div class="au__n"><a href="https://www.linkedin.com/in/yunping-huang-093a59282/" target="_blank" rel="noopener">Yun-Ping Huang</a><sup>1*</sup></div></li>
+<li class="au"><img src="static/author_hsieh.jpg" alt="" width="104" height="104"><div class="au__n"><a href="https://pinghsieh.github.io/" target="_blank" rel="noopener">Ping-Chun Hsieh</a><sup>3</sup></div></li>
+<li class="au"><img src="static/author_marino.jpg" alt="" width="104" height="104"><div class="au__n"><a href="https://kennethmarino.com/" target="_blank" rel="noopener">Kenneth Marino</a><sup>2</sup></div></li>
+<li class="au"><img src="static/author_sun.jpg" alt="" width="104" height="104"><div class="au__n"><a href="https://shaohua0116.github.io/" target="_blank" rel="noopener">Shao-Hua Sun</a><sup>1,4</sup></div></li>
+    </ul>
+    <p class="affils">
+      <sup>1</sup>National Taiwan University &nbsp;&middot;&nbsp;
+      <sup>2</sup>University of Utah &nbsp;&middot;&nbsp;
+      <sup>3</sup>National Yang Ming Chiao Tung University &nbsp;&middot;&nbsp;
+      <sup>4</sup>NTU Artificial Intelligence Center of Research Excellence
+      <br><sup>*</sup>Equal contribution
+    </p>
+
+    <ul class="links" aria-label="Links">
+      <li><a class="btn btn--primary" href="https://arxiv.org/abs/2607.01225" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>arXiv</a></li>
+      <li><a class="btn" href="https://arxiv.org/pdf/2607.01225" target="_blank" rel="noopener">PDF</a></li>
+      <li><a class="btn" href="#video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Video</a></li>
+      <li><a class="btn" href="https://docs.google.com/presentation/d/1jGbVeHzom3iZ65QqGBZNowzzecg908xMHZiX6o9MIeI/edit?usp=sharing" target="_blank" rel="noopener">Slides</a></li>
+      <li><a class="btn" href="#bibtex">BibTeX</a></li>
+    </ul>
+
+    <div class="logos" aria-label="Institutions">
+      <img src="static/logo_ntu.png" alt="National Taiwan University" height="64">
+      <img src="static/logo_utah.png" alt="University of Utah" height="64">
+      <img src="static/logo_nycu.png" alt="National Yang Ming Chiao Tung University" height="64">
+      <img src="static/logo_rll.png" alt="NTU Robot Learning Lab" height="64">
+    </div>
+  </section>
+
+  <!-- ============================================================ VIDEO -->
+  <section id="video" class="sec wrap">
+    <h2>Paper video</h2>
+    <p class="lead">A seven-minute narrated walkthrough of the problem, the idea, the loss, and the main results.</p>
+
+    <!-- ================================================================================
+         VIDEO SLOT. Two ways to fill it:
+           A) Self-hosted: put the file at  lcil/static/lcil_video.mp4  (the player below already
+              points there; captions at lcil/static/lcil_video.vtt are included). Nothing else to edit.
+           B) YouTube: replace VIDEO_ID in the iframe below, then delete the <video> element.
+         Until the file exists, visitors see a "coming soon" card instead of a broken player.
+         ================================================================================ -->
+    <div class="video" id="video-slot">
+      <video id="paper-video" controls preload="metadata" playsinline poster="static/video_poster.jpg">
+        <source src="static/lcil_video.mp4" type="video/mp4">
+        <track kind="captions" src="static/lcil_video.vtt" srclang="en" label="English" default>
+      </video>
+      <!--
+      <iframe class="yt" src="https://www.youtube.com/embed/VIDEO_ID" title="Paper video"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      -->
+      <div class="video__ph" id="video-ph" hidden>
+        <img src="static/video_poster.jpg" alt="" class="video__ph-bg">
+        <div class="video__ph-card">
+          <span class="video__ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+          <strong>Video coming soon</strong>
+          <span>The narrated paper video will be posted here.</span>
+        </div>
+      </div>
+    </div>
+    <p class="video__meta"><span>6:53 &middot; 1080p &middot; English captions</span></p>
+  </section>
+
+  <!-- ============================================================ ABSTRACT -->
+  <section id="abstract" class="sec wrap">
+    <h2>Abstract</h2>
+    <p class="prose">Prior work on imitation learning from suboptimal demonstrations typically extracts supervision as a scalar per state or trajectory (e.g., a confidence estimate, discriminator score, or importance weight), which ranks behavior but cannot express task stage, what went wrong, or how to correct it. We propose language-critique imitation learning, an offline algorithm that learns policies with language labels based on expert and suboptimal demonstrations. Our method constructs language labels describing task progress, action optimality, and movement guidance, produced either by a lightweight feature-based generator or an off-the-shelf VLM. We then introduce a language-critique loss to train the policy using language signals without compressing them to scalars. We instantiate this loss for behavior cloning and diffusion policies, yielding LC-BC and LC-DP. We theoretically show that the proposed objective upper-bounds the expert performance gap under standard assumptions. Across seven continuous-control tasks in navigation, driving, and manipulation, LC-BC and LC-DP achieve the highest average success rates in their policy families, improving average success by 8.2% (BC) and 4.3% (DP). Further experiments demonstrate robustness to noisy expert selection and, on one task, comparable performance to full-data BC and diffusion policies using only 10% and 5% of the expert data, respectively. These results show that language critiques provide a practical and reliable learning signal for suboptimal demonstrations.</p>
+  </section>
+
+  <!-- ============================================================ IDEA -->
+  <section id="idea" class="sec wrap">
+    <h2>The idea</h2>
+    <div class="two">
+      <figure class="fig">
+        <img src="static/teaser.png" alt="A scalar score (0.3) and a language label both pointing at an agent. The label reads: push the second block to the green target; the action is good for the state; you should move toward the right.">
+        <figcaption>Scalar supervision versus a language label for the same state-action pair.</figcaption>
+      </figure>
+      <div class="pts">
+        <p><b>Imperfect demonstrations are cheap, but mixed.</b> A small expert set gives a brittle policy; adding many suboptimal trajectories brings useful behavior together with mistakes, so the policy needs to know which parts to learn from.</p>
+        <p><b>A scalar can rank but cannot explain.</b> Existing offline methods reduce supervision to one number per state or trajectory (a confidence, a discriminator score, an importance weight). It cannot say which stage of the task you are in, what went wrong, or how to fix it.</p>
+        <p><b>So we supervise with language.</b> Every state-action pair gets a short, structured critique with three parts. A small differentiable captioner turns the critique into a training loss for standard behavior cloning and diffusion policies. The captioner is used only during training, so there is no cost at test time.</p>
+      </div>
+    </div>
+
+    <h3>A language critique has three parts</h3>
+    <blockquote class="crit">
+      <span class="pT">You need to place the lid on the box.</span>
+      <span class="pA">However, the action is not useful for the state.</span>
+      <span class="pM">Also, you need to move toward the left quickly.</span>
+    </blockquote>
+    <div class="key">
+      <div><span class="sw sw--T"></span><b>&lt;T&gt; Task progress</b> — what you should be doing now</div>
+      <div><span class="sw sw--A"></span><b>&lt;A&gt; Action optimality</b> — whether this action is good or bad</div>
+      <div><span class="sw sw--M"></span><b>&lt;M&gt; Movement guidance</b> — how to correct it</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ METHOD -->
+  <section id="method" class="sec wrap">
+    <h2>Method</h2>
+
+    <h3>1. Where the labels come from</h3>
+    <figure class="fig">
+      <img src="static/fig1_generator.png" alt="The language label generator: a state-action pair is turned into heuristic features such as distance to object and gripper status; three selectors for task progress, action optimality and movement guidance each sample a description snippet, which are concatenated into the label.">
+      <figcaption><b>Language label generator μ<sub>g</sub>.</b> Given a state-action pair (s, a), μ<sub>g</sub> extracts task-specific features (object distance, gripper status, …) and routes them to three selectors, &lt;T&gt;, &lt;A&gt;, &lt;M&gt;. Each samples a snippet from a pool; the snippets are concatenated into the label <i>l</i>. Applying μ<sub>g</sub> to every pair in the expert set D<sub>E</sub> and the general set D<sub>G</sub> gives the language-labeled datasets. The paper also evaluates labels written by an off-the-shelf VLM (o4-mini) and by people.</figcaption>
+    </figure>
+
+    <h3>2. From action imitation to language-critique imitation</h3>
+    <p class="prose">Let μ be a label function conditioned on a state-action pair. A policy action <i>â<sub>t</sub></i> is scored by how likely it makes the expert's critique <i>l<sub>t</sub><sup>E</sup></i>:</p>
+    <div class="eq">
+      <i>J</i><sub>LC</sub>(π<sub>θ</sub>) := Σ<sub><i>t</i></sub> γ<sup><i>t</i></sup> 𝔼<sub><i>s<sub>t</sub></i>, <i>a<sub>t</sub><sup>E</sup></i>, <i>l<sub>t</sub><sup>E</sup></i>, <i>â<sub>t</sub></i> ∼ π<sub>θ</sub></sub> [ log μ(<i>l<sub>t</sub><sup>E</sup></i> | <i>s<sub>t</sub></i>, <i>â<sub>t</sub></i>) ]
+    </div>
+    <p class="prose">The <b>language-critique gap</b> Δ<sub>LC</sub>(π<sub>θ</sub>) := <i>J</i><sub>LC</sub>(π<sub>E</sub>) − <i>J</i><sub>LC</sub>(π<sub>θ</sub>) penalizes policy actions that make the expert critique less likely than the expert action did. Under linear-feature realizability and a <i>language-critique sufficiency</i> condition on μ (if two actions at the same state differ, their critiques must be distinguishable), minimizing the gap controls the expert-state performance gap and recovers expert behavior (Theorem A.4 in the paper).</p>
+
+    <h3>3. LLM-Captioner and the language-critique loss</h3>
+    <figure class="fig">
+      <img src="static/fig2_method.png" alt="Three panels. (a) The LLM-Captioner: an LLM backbone with an MLP projector takes a state, action and a language instruction and is fine-tuned to predict the label. (b) LC-BC: a feedforward policy trained with the MSE behavior-cloning loss plus the language-critique loss, computed from the captioner's cross-entropy on the policy action minus that on the expert action. (c) LC-DP: the same loss on the actions a diffusion policy reconstructs, weighted per diffusion step.">
+      <figcaption><b>(a)</b> The generator is distilled into a differentiable <b>LLM-Captioner</b> μ<sub>φ</sub> (SmolLM2-135M backbone with an MLP projector), fine-tuned on both expert and suboptimal data, so it learns what expert behavior "sounds like". <b>(b)</b> <b>LC-BC</b> and <b>(c)</b> <b>LC-DP</b> add the language-critique loss to the usual behavior-cloning or diffusion loss. Gradients flow through the frozen captioner into the policy.</figcaption>
+    </figure>
+    <p class="prose">With ℓ<sub>CE</sub><sup>φ</sup>(<i>l</i>, <i>s</i>, <i>a</i>) the captioner's cross-entropy of label <i>l</i> given (<i>s</i>, <i>a</i>), the loss compares the policy's action to the expert's own action on the same expert label and clips at zero:</p>
+    <div class="eq">
+      ℒ<sub>LC</sub>(π<sub>θ</sub>, π<sub>E</sub>) = [ ℒ<sub>CE</sub>(π<sub>θ</sub>) − sg(ℒ<sub>CE</sub>(π<sub>E</sub>)) ]<sub>+</sub>
+      <span class="eq__note">ℒ<sub>CE</sub>(π<sub>θ</sub>) = 𝔼[ ℓ<sub>CE</sub><sup>φ</sup>(<i>l<sub>t</sub></i>, <i>s<sub>t</sub></i>, <i>â<sub>t</sub></i>) ], &nbsp; ℒ<sub>CE</sub>(π<sub>E</sub>) = 𝔼[ ℓ<sub>CE</sub><sup>φ</sup>(<i>l<sub>t</sub></i>, <i>s<sub>t</sub></i>, <i>a<sub>t</sub><sup>E</sup></i>) ]</span>
+    </div>
+    <p class="prose">The full objectives are ℒ<sub>BC</sub> + λ ℒ<sub>LC</sub> for a feedforward policy and ℒ<sub>DP</sub> + λ ℒ̃<sub>LC</sub> for a diffusion policy, where ℒ̃<sub>LC</sub> applies the same loss to the actions reconstructed at each diffusion step <i>k</i>, weighted by ω<sup><i>k</i></sup> = ᾱ<sub><i>k</i></sub> / (1 − ᾱ<sub><i>k</i></sub>) so that noisier reconstructions count less. The LC-loss upper-bounds the performance gap between π<sub>θ</sub> and π<sub>E</sub> up to the captioner's distillation residual (Section A.5).</p>
+  </section>
+
+  <!-- ============================================================ RESULTS -->
+  <section id="results" class="sec wrap">
+    <h2>Main results</h2>
+    <p class="lead">Seven continuous-control tasks spanning navigation, driving and manipulation, with different horizons, precision requirements, multimodality, and state-action dimensionality.</p>
+
+    <ul class="envs" aria-label="Tasks">
+      <li><img src="static/env_maze.jpg" alt=""><b>Maze</b><span>navigation to a sampled goal</span></li>
+      <li><img src="static/env_parking.jpg" alt=""><b>Parking</b><span>driving, image observations</span></li>
+      <li><img src="static/env_boxclose.jpg" alt=""><b>Box-Close</b><span>place a lid on a box</span></li>
+      <li><img src="static/env_blockpush.jpg" alt=""><b>BlockPush</b><span>multi-stage, multimodal</span></li>
+      <li><img src="static/env_peginsert.jpg" alt=""><b>PegInsert</b><span>high-precision joint control</span></li>
+      <li><img src="static/env_hammer.jpg" alt=""><b>Hammer</b><span>Adroit dexterous hand</span></li>
+      <li><img src="static/env_relocate.jpg" alt=""><b>Relocate</b><span>Adroit dexterous hand</span></li>
+    </ul>
+
+    <h3>Average success rate over the seven tasks</h3>
+    <div class="chartwrap"><svg viewBox="0 0 980 330" class="chart" role="img" aria-label="Average success rate over seven tasks for each method">
+<line x1="56" y1="266.0" x2="964" y2="266.0" stroke="#ECECEC"/>
+<text x="48" y="270.0" text-anchor="end" font-size="12" fill="#8A8A8A">50</text>
+<line x1="56" y1="186.7" x2="964" y2="186.7" stroke="#ECECEC"/>
+<text x="48" y="190.7" text-anchor="end" font-size="12" fill="#8A8A8A">60</text>
+<line x1="56" y1="107.3" x2="964" y2="107.3" stroke="#ECECEC"/>
+<text x="48" y="111.3" text-anchor="end" font-size="12" fill="#8A8A8A">70</text>
+<line x1="56" y1="28.0" x2="964" y2="28.0" stroke="#ECECEC"/>
+<text x="48" y="32.0" text-anchor="end" font-size="12" fill="#8A8A8A">80</text>
+<rect x="66" y="147.0" width="46" height="119.0" fill="#8A8A8A" rx="3"/>
+<text x="89.0" y="141.0" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">65.0</text>
+<text x="89.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">BC</text>
+<rect x="126" y="204.9" width="46" height="61.1" fill="#BDBDBD" rx="3"/>
+<text x="149.0" y="198.9" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">57.7</text>
+<text x="149.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">DWBC</text>
+<rect x="186" y="167.6" width="46" height="98.4" fill="#BDBDBD" rx="3"/>
+<text x="209.0" y="161.6" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">62.4</text>
+<text x="209.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">DemoDICE</text>
+<rect x="246" y="143.8" width="46" height="122.2" fill="#BDBDBD" rx="3"/>
+<text x="269.0" y="137.8" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">65.4</text>
+<text x="269.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">ILID</text>
+<rect x="306" y="148.6" width="46" height="117.4" fill="#CD8C90" rx="3"/>
+<text x="329.0" y="142.6" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">64.8</text>
+<text x="329.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">scalar</text>
+<rect x="366" y="162.1" width="46" height="103.9" fill="#CD8C90" rx="3"/>
+<text x="389.0" y="156.1" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">63.1</text>
+<text x="389.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">classifier</text>
+<rect x="426" y="97.0" width="46" height="169.0" fill="#990001" rx="3"/>
+<text x="449.0" y="91.0" text-anchor="middle" font-size="12" font-weight="700" fill="#990001">71.3</text>
+<text x="449.0" y="284" text-anchor="middle" font-size="11.5" fill="#990001" font-weight="700">LC-BC</text>
+<text x="269.0" y="306" text-anchor="middle" font-size="13" fill="#2E2E2E" font-weight="600">Feedforward policies</text>
+<rect x="556" y="109.7" width="46" height="156.3" fill="#8A8A8A" rx="3"/>
+<text x="579.0" y="103.7" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">69.7</text>
+<text x="579.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">DP</text>
+<rect x="616" y="137.5" width="46" height="128.5" fill="#BDBDBD" rx="3"/>
+<text x="639.0" y="131.5" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">66.2</text>
+<text x="639.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">LPB-Offline</text>
+<rect x="676" y="117.6" width="46" height="148.4" fill="#CD8C90" rx="3"/>
+<text x="699.0" y="111.6" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">68.7</text>
+<text x="699.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">scalar</text>
+<rect x="736" y="118.4" width="46" height="147.6" fill="#CD8C90" rx="3"/>
+<text x="759.0" y="112.4" text-anchor="middle" font-size="12" font-weight="400" fill="#595959">68.6</text>
+<text x="759.0" y="284" text-anchor="middle" font-size="11.5" fill="#595959" font-weight="400">classifier</text>
+<rect x="796" y="86.7" width="46" height="179.3" fill="#990001" rx="3"/>
+<text x="819.0" y="80.7" text-anchor="middle" font-size="12" font-weight="700" fill="#990001">72.6</text>
+<text x="819.0" y="284" text-anchor="middle" font-size="11.5" fill="#990001" font-weight="700">LC-DP</text>
+<text x="699.0" y="306" text-anchor="middle" font-size="13" fill="#2E2E2E" font-weight="600">Diffusion policies</text>
+<text x="964" y="18" text-anchor="end" font-size="11" fill="#BDBDBD">axis starts at 50</text>
+</svg></div>
+    <div class="legend">
+      <span><i style="background:#8A8A8A"></i>base policy</span>
+      <span><i style="background:#BDBDBD"></i>prior offline IL from suboptimal data</span>
+      <span><i style="background:#CD8C90"></i>same labels compressed to a scalar / categorical targets</span>
+      <span><i style="background:#990001"></i>ours</span>
+    </div>
+
+    <p class="prose">LC-BC improves over BC on all seven tasks; LC-DP improves over DP on six and ties on Maze. Against the second-best method in each family, the average rises from 65.4 to 71.3 (feedforward) and from 69.7 to 72.6 (diffusion). The largest gains over the base policy are on Box-Close (66.4 → 87.6) and BlockPush (34.4 → 47.2) for LC-BC, and on Relocate (67.2 → 77.6) and BlockPush (83.6 → 88.0) for LC-DP. Some baselines remain strongest on single tasks: DWBC on Maze, DemoDICE on Box-Close, ILID on Relocate, LPB-Offline on Parking. Compressing the same labels into a scalar score or categorical &lt;T&gt;/&lt;A&gt;/&lt;M&gt; targets is worse on average and on most tasks.</p>
+
+    <h3>Full table</h3>
+    <div class="tscroll"><table class="res">
+<thead><tr><th>Method</th><th>Maze</th><th>Parking</th><th>Box-Close</th><th>BlockPush</th><th>PegInsert</th><th>Hammer</th><th>Relocate</th><th>Average</th></tr></thead>
+<tbody>
+<tr class="fam"><td colspan="9">Feedforward policies</td></tr>
+<tr><td class="m">BC</td><td><span class="n">79.6</span><span class="sd">±4.8</span></td><td><span class="n">41.6</span><span class="sd">±7.1</span></td><td><span class="n">66.4</span><span class="sd">±14.6</span></td><td><span class="n">34.4</span><span class="sd">±3.3</span></td><td><span class="n"><u>66.4</u></span><span class="sd">±5.4</span></td><td><span class="n">96.0</span><span class="sd">±3.7</span></td><td><span class="n">70.8</span><span class="sd">±8.3</span></td><td><span class="n">65.0</span></td></tr>
+<tr><td class="m">DWBC</td><td><span class="n"><b>85.2</b></span><span class="sd">±5.8</span></td><td><span class="n">25.6</span><span class="sd">±0.9</span></td><td><span class="n">70.4</span><span class="sd">±8.3</span></td><td><span class="n">26.0</span><span class="sd">±4.2</span></td><td><span class="n">60.8</span><span class="sd">±1.8</span></td><td><span class="n">88.0</span><span class="sd">±9.9</span></td><td><span class="n">48.0</span><span class="sd">±6.6</span></td><td><span class="n">57.7</span></td></tr>
+<tr><td class="m">DemoDICE</td><td><span class="n">78.0</span><span class="sd">±3.2</span></td><td><span class="n">37.6</span><span class="sd">±5.4</span></td><td><span class="n"><b>88.4</b></span><span class="sd">±5.0</span></td><td><span class="n">3.6</span><span class="sd">±2.6</span></td><td><span class="n"><b>67.2</b></span><span class="sd">±6.1</span></td><td><span class="n"><u>96.8</u></span><span class="sd">±7.2</span></td><td><span class="n">65.2</span><span class="sd">±8.1</span></td><td><span class="n">62.4</span></td></tr>
+<tr><td class="m">ILID</td><td><span class="n"><u>82.4</u></span><span class="sd">±3.6</span></td><td><span class="n">40.8</span><span class="sd">±5.8</span></td><td><span class="n">75.2</span><span class="sd">±15.3</span></td><td><span class="n">28.4</span><span class="sd">±4.1</span></td><td><span class="n">59.6</span><span class="sd">±2.6</span></td><td><span class="n">90.4</span><span class="sd">±9.1</span></td><td><span class="n"><b>80.8</b></span><span class="sd">±6.9</span></td><td><span class="n"><u>65.4</u></span></td></tr>
+<tr><td class="m">LC-BC-scalar</td><td><span class="n">79.6</span><span class="sd">±4.8</span></td><td><span class="n"><u>42.0</u></span><span class="sd">±6.5</span></td><td><span class="n">74.8</span><span class="sd">±13.8</span></td><td><span class="n">38.0</span><span class="sd">±4.7</span></td><td><span class="n">63.6</span><span class="sd">±3.3</span></td><td><span class="n">90.0</span><span class="sd">±6.9</span></td><td><span class="n">65.6</span><span class="sd">±11.2</span></td><td><span class="n">64.8</span></td></tr>
+<tr><td class="m">LC-BC-classifier</td><td><span class="n">78.0</span><span class="sd">±3.2</span></td><td><span class="n">28.8</span><span class="sd">±2.3</span></td><td><span class="n">87.2</span><span class="sd">±11.2</span></td><td><span class="n"><u>40.4</u></span><span class="sd">±6.1</span></td><td><span class="n">65.2</span><span class="sd">±3.6</span></td><td><span class="n">75.6</span><span class="sd">±9.8</span></td><td><span class="n">66.8</span><span class="sd">±12.6</span></td><td><span class="n">63.1</span></td></tr>
+<tr class="ours"><td class="m">LC-BC (ours)</td><td><span class="n">81.6</span><span class="sd">±6.1</span></td><td><span class="n"><b>44.8</b></span><span class="sd">±3.9</span></td><td><span class="n"><u>87.6</u></span><span class="sd">±6.5</span></td><td><span class="n"><b>47.2</b></span><span class="sd">±4.1</span></td><td><span class="n"><b>67.2</b></span><span class="sd">±5.4</span></td><td><span class="n"><b>99.2</b></span><span class="sd">±1.8</span></td><td><span class="n"><u>71.2</u></span><span class="sd">±5.9</span></td><td><span class="n"><b>71.3</b></span></td></tr>
+<tr class="fam"><td colspan="9">Diffusion policies</td></tr>
+<tr><td class="m">DP</td><td><span class="n"><b>94.4</b></span><span class="sd">±2.2</span></td><td><span class="n">37.2</span><span class="sd">±1.8</span></td><td><span class="n"><u>72.4</u></span><span class="sd">±4.3</span></td><td><span class="n">83.6</span><span class="sd">±4.8</span></td><td><span class="n"><u>53.6</u></span><span class="sd">±1.7</span></td><td><span class="n"><u>79.2</u></span><span class="sd">±3.0</span></td><td><span class="n">67.2</span><span class="sd">±24.2</span></td><td><span class="n"><u>69.7</u></span></td></tr>
+<tr><td class="m">LPB-Offline</td><td><span class="n">93.6</span><span class="sd">±2.2</span></td><td><span class="n"><u>38.8</u></span><span class="sd">±1.1</span></td><td><span class="n">67.2</span><span class="sd">±7.8</span></td><td><span class="n">78.0</span><span class="sd">±4.9</span></td><td><span class="n">51.6</span><span class="sd">±5.0</span></td><td><span class="n">74.4</span><span class="sd">±3.6</span></td><td><span class="n">59.6</span><span class="sd">±27.2</span></td><td><span class="n">66.2</span></td></tr>
+<tr><td class="m">LC-DP-scalar</td><td><span class="n"><u>94.0</u></span><span class="sd">±2.0</span></td><td><span class="n"><u>38.8</u></span><span class="sd">±1.1</span></td><td><span class="n">67.2</span><span class="sd">±3.6</span></td><td><span class="n"><u>85.2</u></span><span class="sd">±1.1</span></td><td><span class="n">53.2</span><span class="sd">±2.7</span></td><td><span class="n">76.0</span><span class="sd">±1.4</span></td><td><span class="n">66.8</span><span class="sd">±21.8</span></td><td><span class="n">68.7</span></td></tr>
+<tr><td class="m">LC-DP-classifier</td><td><span class="n">92.4</span><span class="sd">±2.2</span></td><td><span class="n"><b>39.2</b></span><span class="sd">±3.9</span></td><td><span class="n">67.2</span><span class="sd">±4.6</span></td><td><span class="n">82.8</span><span class="sd">±2.3</span></td><td><span class="n">52.8</span><span class="sd">±1.8</span></td><td><span class="n">77.6</span><span class="sd">±0.9</span></td><td><span class="n"><u>68.0</u></span><span class="sd">±24.8</span></td><td><span class="n">68.6</span></td></tr>
+<tr class="ours"><td class="m">LC-DP (ours)</td><td><span class="n"><b>94.4</b></span><span class="sd">±1.7</span></td><td><span class="n">37.6</span><span class="sd">±3.8</span></td><td><span class="n"><b>74.0</b></span><span class="sd">±5.7</span></td><td><span class="n"><b>88.0</b></span><span class="sd">±1.4</span></td><td><span class="n"><b>56.8</b></span><span class="sd">±2.7</span></td><td><span class="n"><b>80.0</b></span><span class="sd">±3.2</span></td><td><span class="n"><b>77.6</b></span><span class="sd">±4.1</span></td><td><span class="n"><b>72.6</b></span></td></tr>
+</tbody></table></div>
+<p class="tcap"><b>Table 1.</b> Success rate (%) on each task, mean ± std over 5 training seeds × 50 rollouts per seed; the last column averages over tasks. Within each policy family and column, <b>bold</b> is best and <u>underline</u> second-best.</p>
+    <details class="more">
+      <summary>Baselines</summary>
+      <ul>
+        <li><b>BC</b> — behavior cloning on the expert set.</li>
+        <li><b>DWBC</b> — discriminator-weighted BC; a discriminator separates expert from non-expert data and reweights the imitation loss.</li>
+        <li><b>DemoDICE</b> — offline stationary-distribution matching with a KL regularizer toward the general data.</li>
+        <li><b>ILID</b> — selects general-data demonstrations whose resulting states lie on the expert manifold, then runs BC on expert plus selected data.</li>
+        <li><b>DP</b> — diffusion policy trained on the expert set only.</li>
+        <li><b>LPB-Offline</b> — offline adaptation of LPB, using a dynamics model trained on general data to guide the diffusion policy toward demonstrated behavior.</li>
+        <li><b>LC-*-scalar</b> — the same language labels reduced to a single scalar under an LC-loss-style objective.</li>
+        <li><b>LC-*-classifier</b> — the labels mapped to categorical &lt;T&gt;, &lt;A&gt;, &lt;M&gt; targets, keeping their structure.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ============================================================ DEGRADED DATA -->
+  <section id="degraded" class="sec wrap">
+    <h2>Learning from degraded demonstration data</h2>
+    <p class="lead">Are language critiques still worth their labeling and training cost when expert data is noisy or scarce? Two regimes on Box-Close.</p>
+
+    <div class="two two--text">
+      <div>
+        <h3>Mixed-quality demonstrations</h3>
+        <p class="prose">Real expert data is often noisy, so a clean expert partition may not exist. Here the clean expert set is dropped entirely. From a single labeled dataset, a <em>pseudo-expert</em> set is formed by keeping runs of N consecutive transitions whose &lt;A&gt; component is positive. Larger N filters more strictly; the share of selected samples that are truly expert rises from 32.9% (N=2) to 86.8% (N=10). All methods train on identical partitions.</p>
+        <p class="prose">LC-BC and LC-DP are the best in their families at every N, with the largest margins on the noisiest sets: at N=3, LC-BC reaches 78.0 vs. 64.7 for the next best method; at N=2, LC-DP reaches 70.0 vs. 58.7. Both also beat their scalar and classifier variants at every threshold, so the gain comes from the critiques rather than from the filtering.</p>
+      </div>
+      <div>
+        <h3>Fewer expert demonstrations</h3>
+        <p class="prose">Expert demonstrations are the expensive part of the dataset. The expert set is subsampled to ρ ∈ {2%, 5%, 10%, 100%} while all suboptimal data and its labels are kept.</p>
+        <p class="prose">Language supervision compensates for the shortage: LC-BC at ρ=10% (93.2) matches BC trained on the full expert set (94.0), and LC-DP at ρ=5% (92.4) is within two points of DP at full data (94.4). At every ρ both methods improve over their base policies, and over the scalar and categorical variants in all but two cells (LC-BC-classifier at 2%, LC-DP-scalar at 10%, both within one standard deviation).</p>
+      </div>
+    </div>
+    <div class="tscroll"><table class="res">
+<thead><tr><th></th><th colspan="4" class="grp">Mixed-quality demonstrations (N, expert accuracy)</th><th colspan="4" class="grp">Data efficiency (fraction ρ of expert data)</th></tr>
+<tr><th>Method</th><th>N=2 (32.9%)</th><th>N=3 (48.9%)</th><th>N=5 (68.4%)</th><th>N=10 (86.8%)</th><th>ρ=2%</th><th>ρ=5%</th><th>ρ=10%</th><th>ρ=100%</th></tr></thead>
+<tbody>
+<tr class="fam"><td colspan="9">Feedforward policies</td></tr>
+<tr><td class="m">BC</td><td><span class="n">50.0</span><span class="sd">±4.0</span></td><td><span class="n">55.3</span><span class="sd">±11.0</span></td><td><span class="n"><u>87.3</u></span><span class="sd">±4.6</span></td><td><span class="n">84.7</span><span class="sd">±2.3</span></td><td><span class="n">48.8</span><span class="sd">±11.9</span></td><td><span class="n">77.6</span><span class="sd">±11.9</span></td><td><span class="n">73.6</span><span class="sd">±14.3</span></td><td><span class="n">94.0</span><span class="sd">±3.7</span></td></tr>
+<tr><td class="m">DWBC</td><td><span class="n">34.7</span><span class="sd">±2.3</span></td><td><span class="n">52.7</span><span class="sd">±7.0</span></td><td><span class="n">71.3</span><span class="sd">±3.1</span></td><td><span class="n">80.0</span><span class="sd">±2.0</span></td><td><span class="n">52.0</span><span class="sd">±14.4</span></td><td><span class="n">61.6</span><span class="sd">±7.1</span></td><td><span class="n">66.8</span><span class="sd">±5.2</span></td><td><span class="n">92.4</span><span class="sd">±3.6</span></td></tr>
+<tr><td class="m">DemoDICE</td><td><span class="n">65.3</span><span class="sd">±15.5</span></td><td><span class="n">61.3</span><span class="sd">±5.0</span></td><td><span class="n"><u>87.3</u></span><span class="sd">±5.0</span></td><td><span class="n">84.0</span><span class="sd">±5.3</span></td><td><span class="n"><u>72.8</u></span><span class="sd">±5.0</span></td><td><span class="n">71.6</span><span class="sd">±3.8</span></td><td><span class="n">80.4</span><span class="sd">±4.8</span></td><td><span class="n">94.8</span><span class="sd">±2.3</span></td></tr>
+<tr><td class="m">ILID</td><td><span class="n"><u>68.0</u></span><span class="sd">±7.2</span></td><td><span class="n">63.3</span><span class="sd">±6.4</span></td><td><span class="n">50.7</span><span class="sd">±43.9</span></td><td><span class="n"><u>88.0</u></span><span class="sd">±2.0</span></td><td><span class="n">64.4</span><span class="sd">±4.3</span></td><td><span class="n">83.6</span><span class="sd">±3.6</span></td><td><span class="n"><u>90.8</u></span><span class="sd">±2.3</span></td><td><span class="n">95.6</span><span class="sd">±3.3</span></td></tr>
+<tr><td class="m">LC-BC-scalar</td><td><span class="n">58.7</span><span class="sd">±5.0</span></td><td><span class="n">56.7</span><span class="sd">±13.3</span></td><td><span class="n">82.0</span><span class="sd">±8.0</span></td><td><span class="n">85.3</span><span class="sd">±5.0</span></td><td><span class="n">63.2</span><span class="sd">±8.9</span></td><td><span class="n">82.4</span><span class="sd">±5.9</span></td><td><span class="n">82.4</span><span class="sd">±3.3</span></td><td><span class="n"><u>96.4</u></span><span class="sd">±2.6</span></td></tr>
+<tr><td class="m">LC-BC-classifier</td><td><span class="n">64.7</span><span class="sd">±4.2</span></td><td><span class="n"><u>64.7</u></span><span class="sd">±5.8</span></td><td><span class="n">80.0</span><span class="sd">±7.2</span></td><td><span class="n">87.3</span><span class="sd">±6.4</span></td><td><span class="n"><b>74.4</b></span><span class="sd">±6.4</span></td><td><span class="n"><u>85.2</u></span><span class="sd">±3.9</span></td><td><span class="n">81.6</span><span class="sd">±4.6</span></td><td><span class="n"><u>96.4</u></span><span class="sd">±2.2</span></td></tr>
+<tr class="ours"><td class="m">LC-BC (ours)</td><td><span class="n"><b>71.3</b></span><span class="sd">±8.3</span></td><td><span class="n"><b>78.0</b></span><span class="sd">±3.5</span></td><td><span class="n"><b>88.7</b></span><span class="sd">±7.0</span></td><td><span class="n"><b>94.0</b></span><span class="sd">±2.0</span></td><td><span class="n">71.6</span><span class="sd">±5.7</span></td><td><span class="n"><b>86.4</b></span><span class="sd">±5.0</span></td><td><span class="n"><b>93.2</b></span><span class="sd">±4.4</span></td><td><span class="n"><b>99.2</b></span><span class="sd">±1.8</span></td></tr>
+<tr class="fam"><td colspan="9">Diffusion policies</td></tr>
+<tr><td class="m">DP</td><td><span class="n">56.0</span><span class="sd">±4.0</span></td><td><span class="n"><u>91.3</u></span><span class="sd">±1.2</span></td><td><span class="n">92.0</span><span class="sd">±2.0</span></td><td><span class="n">95.3</span><span class="sd">±2.3</span></td><td><span class="n">71.2</span><span class="sd">±1.8</span></td><td><span class="n"><u>85.6</u></span><span class="sd">±3.3</span></td><td><span class="n">92.8</span><span class="sd">±1.1</span></td><td><span class="n"><u>94.4</u></span><span class="sd">±0.9</span></td></tr>
+<tr><td class="m">LPB-Offline</td><td><span class="n">54.0</span><span class="sd">±5.3</span></td><td><span class="n">82.0</span><span class="sd">±4.0</span></td><td><span class="n">86.7</span><span class="sd">±6.1</span></td><td><span class="n">91.3</span><span class="sd">±4.6</span></td><td><span class="n">72.0</span><span class="sd">±6.2</span></td><td><span class="n">79.6</span><span class="sd">±9.7</span></td><td><span class="n">92.4</span><span class="sd">±2.2</span></td><td><span class="n">94.0</span><span class="sd">±0.0</span></td></tr>
+<tr><td class="m">LC-DP-scalar</td><td><span class="n">58.0</span><span class="sd">±3.5</span></td><td><span class="n">86.0</span><span class="sd">±2.0</span></td><td><span class="n">91.3</span><span class="sd">±1.2</span></td><td><span class="n">95.3</span><span class="sd">±1.2</span></td><td><span class="n">70.4</span><span class="sd">±2.2</span></td><td><span class="n"><u>85.6</u></span><span class="sd">±2.6</span></td><td><span class="n"><b>95.2</b></span><span class="sd">±1.1</span></td><td><span class="n">94.0</span><span class="sd">±0.0</span></td></tr>
+<tr><td class="m">LC-DP-classifier</td><td><span class="n"><u>58.7</u></span><span class="sd">±3.1</span></td><td><span class="n">88.7</span><span class="sd">±1.2</span></td><td><span class="n"><u>92.7</u></span><span class="sd">±2.3</span></td><td><span class="n"><u>96.0</u></span><span class="sd">±2.0</span></td><td><span class="n"><u>73.2</u></span><span class="sd">±3.6</span></td><td><span class="n"><u>85.6</u></span><span class="sd">±1.7</span></td><td><span class="n">94.0</span><span class="sd">±2.0</span></td><td><span class="n">94.0</span><span class="sd">±0.0</span></td></tr>
+<tr class="ours"><td class="m">LC-DP (ours)</td><td><span class="n"><b>70.0</b></span><span class="sd">±2.0</span></td><td><span class="n"><b>92.0</b></span><span class="sd">±2.0</span></td><td><span class="n"><b>94.0</b></span><span class="sd">±0.0</span></td><td><span class="n"><b>96.7</b></span><span class="sd">±1.2</span></td><td><span class="n"><b>77.6</b></span><span class="sd">±7.1</span></td><td><span class="n"><b>92.4</b></span><span class="sd">±1.7</span></td><td><span class="n"><u>94.4</u></span><span class="sd">±1.7</span></td><td><span class="n"><b>98.8</b></span><span class="sd">±1.1</span></td></tr>
+</tbody></table></div>
+<p class="tcap"><b>Table 2.</b> Success rate (%) on Box-Close, 50 rollouts per seed. <i>Left:</i> no clean expert set; a pseudo-expert set is selected from the general dataset by keeping N consecutive transitions whose &lt;A&gt; component is positive (3 seeds). The percentage in parentheses is the share of selected samples that came from the true expert set. <i>Right:</i> the expert set is subsampled to a fraction ρ, keeping all suboptimal data and labels (5 seeds). <b>Bold</b> best, <u>underline</u> second-best within each family and column.</p>
+  </section>
+
+  <!-- ============================================================ ABLATIONS -->
+  <section id="ablations" class="sec wrap">
+    <h2>Language label ablations</h2>
+    <p class="lead">All on Box-Close, 5 seeds × 50 rollouts. Which parts of the critique matter, whether the labels can come from a general VLM or from people, and which properties of language carry the gain.</p>
+
+    <div class="two two--tables">
+      <div>
+        <h3>Which components matter</h3>
+        <div class="tscroll"><table class="res"><thead><tr><th>&lt;T&gt;</th><th>&lt;A&gt;</th><th>&lt;M&gt;</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
+<tr><td class="m">×</td><td class="c">×</td><td class="c">✓</td><td><span class="n">74.8</span><span class="sd">±5.8</span></td><td><span class="n">66.0</span><span class="sd">±4.9</span></td></tr>
+<tr><td class="m">×</td><td class="c">✓</td><td class="c">×</td><td><span class="n">79.6</span><span class="sd">±11.4</span></td><td><span class="n">68.0</span><span class="sd">±5.8</span></td></tr>
+<tr><td class="m">✓</td><td class="c">×</td><td class="c">×</td><td><span class="n">58.8</span><span class="sd">±7.9</span></td><td><span class="n">70.8</span><span class="sd">±6.4</span></td></tr>
+<tr><td class="m">✓</td><td class="c">✓</td><td class="c">×</td><td><span class="n">67.6</span><span class="sd">±9.5</span></td><td><span class="n"><u>72.0</u></span><span class="sd">±10.2</span></td></tr>
+<tr><td class="m">✓</td><td class="c">×</td><td class="c">✓</td><td><span class="n"><b>92.4</b></span><span class="sd">±2.6</span></td><td><span class="n">65.6</span><span class="sd">±3.6</span></td></tr>
+<tr><td class="m">×</td><td class="c">✓</td><td class="c">✓</td><td><span class="n">85.6</span><span class="sd">±7.7</span></td><td><span class="n">68.0</span><span class="sd">±5.8</span></td></tr>
+<tr class="ours"><td class="m">✓</td><td class="c">✓</td><td class="c">✓</td><td><span class="n"><u>87.6</u></span><span class="sd">±6.5</span></td><td><span class="n"><b>74.0</b></span><span class="sd">±5.7</span></td></tr>
+</tbody></table></div>
+<p class="tcap"><b>Table 3a. Structure.</b> Ablating the three label components on Box-Close (5 seeds × 50 rollouts). The full label is the only configuration that improves LC-DP over DP (72.4); for LC-BC, &lt;T&gt;+&lt;M&gt; scores slightly higher than the full label, within seed variance.</p>
+      </div>
+      <div>
+        <h3>Labels from a VLM</h3>
+        <div class="tscroll"><table class="res"><thead><tr><th>Language label</th><th>μ<sub>φ</sub> size</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
+<tr><td class="m">o4-mini</td><td class="c">135M</td><td><span class="n">70.0</span><span class="sd">±12.4</span></td><td><span class="n">70.4</span><span class="sd">±4.8</span></td></tr>
+<tr><td class="m">o4-mini, concise</td><td class="c">135M</td><td><span class="n">70.4</span><span class="sd">±5.9</span></td><td><span class="n">70.0</span><span class="sd">±6.8</span></td></tr>
+<tr><td class="m">o4-mini, μ<sub>g</sub>-style</td><td class="c">135M</td><td><span class="n">64.4</span><span class="sd">±12.8</span></td><td><span class="n">72.8</span><span class="sd">±6.4</span></td></tr>
+<tr><td class="m">o4-mini</td><td class="c">360M</td><td><span class="n"><u>74.0</u></span><span class="sd">±9.5</span></td><td><span class="n"><b>74.8</b></span><span class="sd">±9.7</span></td></tr>
+<tr class="ours"><td class="m">μ<sub>g</sub> (ours)</td><td class="c">135M</td><td><span class="n"><b>87.6</b></span><span class="sd">±6.5</span></td><td><span class="n"><u>74.0</u></span><span class="sd">±5.7</span></td></tr>
+<tr><td class="m">μ<sub>g</sub></td><td class="c">360M</td><td><span class="n">70.4</span><span class="sd">±9.2</span></td><td><span class="n">70.8</span><span class="sd">±3.6</span></td></tr>
+</tbody></table></div>
+<p class="tcap"><b>Table 3b. Generator.</b> Replacing μ<sub>g</sub> with labels written by OpenAI o4-mini, raw or post-processed (<i>concise</i>: shortened; <i>μ<sub>g</sub>-style</i>: rewritten into the μ<sub>g</sub> template), across two LLM-Captioner sizes (SmolLM2-135M / 360M).</p>
+        <p class="prose small">VLM labels are more diverse and verbose. With the larger 360M captioner they match μ<sub>g</sub> for LC-DP (74.8 vs. 74.0) and reach 74.0 for LC-BC, well above BC but below μ<sub>g</sub>. Scaling the captioner helps the richer VLM labels (+4.0 / +4.4) but hurts with the low-entropy μ<sub>g</sub> templates.</p>
+      </div>
+    </div>
+
+    <h3>What properties of language matter</h3>
+    <div class="tscroll"><table class="res"><thead><tr><th>Supervision</th><th>Pre.</th><th>Sem.</th><th>Cmp.</th><th>Acc.</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
+<tr><td class="m">None (BC / DP)</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td><span class="n">66.4</span><span class="sd">±14.6</span></td><td><span class="n"><u>72.4</u></span><span class="sd">±4.3</span></td></tr>
+<tr><td class="m">Classifier heads</td><td class="c">–</td><td class="c">×</td><td class="c">×</td><td class="c">✓</td><td><span class="n">87.2</span><span class="sd">±11.2</span></td><td><span class="n">67.2</span><span class="sd">±4.6</span></td></tr>
+<tr><td class="m">Opaque tokens</td><td class="c">✓</td><td class="c">×</td><td class="c">×</td><td class="c">✓</td><td><span class="n">84.4</span><span class="sd">±9.0</span></td><td><span class="n">66.0</span><span class="sd">±5.8</span></td></tr>
+<tr><td class="m">Named tokens</td><td class="c">✓</td><td class="c">partly</td><td class="c">×</td><td class="c">✓</td><td><span class="n">86.0</span><span class="sd">±3.7</span></td><td><span class="n">67.6</span><span class="sd">±3.3</span></td></tr>
+<tr><td class="m">Named tokens, variable length</td><td class="c">✓</td><td class="c">partly</td><td class="c">✓</td><td class="c">✓</td><td><span class="n"><u>88.0</u></span><span class="sd">±5.8</span></td><td><span class="n">70.0</span><span class="sd">±5.5</span></td></tr>
+<tr><td class="m">μ<sub>g</sub>, μ<sub>φ</sub> from scratch</td><td class="c">×</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td><span class="n"><b>88.8</b></span><span class="sd">±5.0</span></td><td><span class="n">63.2</span><span class="sd">±1.8</span></td></tr>
+<tr><td class="m">μ<sub>g</sub>-verbose</td><td class="c">✓</td><td class="c">✓</td><td class="c">×</td><td class="c">✓</td><td><span class="n">74.0</span><span class="sd">±7.6</span></td><td><span class="n">68.0</span><span class="sd">±5.8</span></td></tr>
+<tr><td class="m">μ<sub>g</sub>-shuffled</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">×</td><td><span class="n">69.2</span><span class="sd">±12.7</span></td><td><span class="n">67.6</span><span class="sd">±4.3</span></td></tr>
+<tr class="ours"><td class="m">μ<sub>g</sub> (ours)</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td><span class="n">87.6</span><span class="sd">±6.5</span></td><td><span class="n"><b>74.0</b></span><span class="sd">±5.7</span></td></tr>
+</tbody></table></div>
+<p class="tcap"><b>Table 3c. Label form.</b> Four properties of the supervision: <i>Pre.</i> the captioner μ<sub>φ</sub> is pretrained; <i>Sem.</i> tokens carry lexical meaning (<i>partly</i>: through subword names); <i>Cmp.</i> compact, variable-length labels; <i>Acc.</i> labels are aligned with the state-action pair. Token formats replace μ<sub>g</sub> with categorical tokens; μ<sub>g</sub>-shuffled permutes labels within the dataset; μ<sub>g</sub>-verbose rewrites them in longer human-style prose.</p>
+    <div class="pts pts--grid">
+      <p><b>Accuracy is essential.</b> Shuffling labels keeps the vocabulary and format but drops success from 87.6 / 74.0 to 69.2 / 67.6.</p>
+      <p><b>Compact beats verbose.</b> Variable-length named tokens gain 2.0 / 2.4 over fixed-length ones; verbose rewrites hurt both policies.</p>
+      <p><b>Word meaning helps a little.</b> Descriptively named tokens beat opaque ones by 1.6 for both policies.</p>
+      <p><b>Policies differ.</b> On this task, any accurate compact signal recovers most of LC-BC's gain (though in Table 1 LC-BC beats the classifier variant on all seven tasks, 71.3 vs. 63.1 on average). LC-DP improves only with accurate, compact, <em>pretrained natural-language</em> supervision: 74.0 vs. 67.2 (classifier heads) and 63.2 (no pretraining).</p>
+    </div>
+
+    <h3>Labels written by people</h3>
+    <div class="two two--tables">
+      <div><div class="tscroll"><table class="res res--narrow"><thead><tr><th>Method</th><th>Box-Close, 2% expert data</th></tr></thead><tbody>
+<tr class="fam"><td colspan="2">Feedforward policies</td></tr>
+<tr><td class="m">BC</td><td><span class="n">48.8</span><span class="sd">±11.9</span></td></tr>
+<tr><td class="m">DWBC</td><td><span class="n">52.0</span><span class="sd">±14.4</span></td></tr>
+<tr><td class="m">DemoDICE</td><td><span class="n"><u>72.8</u></span><span class="sd">±5.0</span></td></tr>
+<tr><td class="m">ILID</td><td><span class="n">64.4</span><span class="sd">±4.3</span></td></tr>
+<tr><td class="m">LC-BC-scalar</td><td><span class="n">63.2</span><span class="sd">±8.9</span></td></tr>
+<tr><td class="m">LC-BC-classifier</td><td><span class="n"><b>74.4</b></span><span class="sd">±6.4</span></td></tr>
+<tr class="ours"><td class="m">LC-BC (ours)</td><td><span class="n">71.6</span><span class="sd">±5.7</span></td></tr>
+<tr class="ours"><td class="m">LC-BC (human labels)</td><td><span class="n">68.4</span><span class="sd">±6.9</span></td></tr>
+<tr class="fam"><td colspan="2">Diffusion policies</td></tr>
+<tr><td class="m">DP</td><td><span class="n">71.2</span><span class="sd">±1.8</span></td></tr>
+<tr><td class="m">LPB-Offline</td><td><span class="n">72.0</span><span class="sd">±6.2</span></td></tr>
+<tr><td class="m">LC-DP-scalar</td><td><span class="n">70.4</span><span class="sd">±2.2</span></td></tr>
+<tr><td class="m">LC-DP-classifier</td><td><span class="n">73.2</span><span class="sd">±3.6</span></td></tr>
+<tr class="ours"><td class="m">LC-DP (ours)</td><td><span class="n"><b>77.6</b></span><span class="sd">±7.1</span></td></tr>
+<tr class="ours"><td class="m">LC-DP (human labels)</td><td><span class="n"><u>74.4</u></span><span class="sd">±2.6</span></td></tr>
+</tbody></table></div></div>
+      <div>
+        <p class="prose small">Ten annotators (not coauthors) labeled 2% of the expert data for Box-Close from current/next-state images, choosing and freely editing &lt;T&gt;, &lt;A&gt;, &lt;M&gt; snippets by their own judgment; the suboptimal data kept its μ<sub>g</sub> labels. Human-labeled LC-BC reaches 68.4, +19.6 over BC and above every prior baseline except DemoDICE; human-labeled LC-DP reaches 74.4, +3.2 over DP and second-best in its family. Both sit below their μ<sub>g</sub>-labeled counterparts, with a smaller gap for LC-DP.</p>
+        <p class="tcap"><b>Table 17.</b> Success rate (%) on Box-Close with 2% of the expert data, 5 seeds × 50 rollouts. <b>Bold</b> best, <u>underline</u> second-best within each family.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ QUALITATIVE -->
+  <section id="qualitative" class="sec wrap">
+    <h2>Qualitative rollouts</h2>
+    <p class="lead">Key frames from one BC rollout and one LC-BC rollout on the same task (Figures 15 and 16 in the paper).</p>
+
+    <div class="qual">
+      <div class="qual__row">
+        <div class="qual__lab"><b>Box-Close</b><span>BC</span><em class="bad">fails</em></div>
+        <div class="strip"><figure class="fr"><img src="static/qual_boxclose_bc_0.jpg" alt="" loading="lazy"><figcaption>t1</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_bc_1.jpg" alt="" loading="lazy"><figcaption>t2</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_bc_2.jpg" alt="" loading="lazy"><figcaption>t3</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_bc_3.jpg" alt="" loading="lazy"><figcaption>t4</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_bc_4.jpg" alt="" loading="lazy"><figcaption>t5</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_bc_5.jpg" alt="" loading="lazy"><figcaption>t6</figcaption></figure></div>
+      </div>
+      <div class="qual__row">
+        <div class="qual__lab"><b>Box-Close</b><span>LC-BC</span><em class="good">succeeds</em></div>
+        <div class="strip"><figure class="fr"><img src="static/qual_boxclose_lcbc_0.jpg" alt="" loading="lazy"><figcaption>t1</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_1.jpg" alt="" loading="lazy"><figcaption>t2</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_2.jpg" alt="" loading="lazy"><figcaption>t3</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_3.jpg" alt="" loading="lazy"><figcaption>t4</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_4.jpg" alt="" loading="lazy"><figcaption>t5</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_5.jpg" alt="" loading="lazy"><figcaption>t6</figcaption></figure></div>
+      </div>
+      <p class="prose small">The LC-BC agent keeps a consistently low LC-loss through the episode; from the fourth frame its generated labels read like "the action is good for the state" and "you need to move toward the left gently", and it aligns the lid and closes the box. The BC agent drifts off the training distribution in the later frames, its LC-loss spikes (0.17 and 0.61), and it cannot recover.</p>
+    </div>
+    <div class="qual">
+      <div class="qual__row">
+        <div class="qual__lab"><b>PegInsert</b><span>BC</span><em class="bad">fails</em></div>
+        <div class="strip"><figure class="fr"><img src="static/qual_peg_bc_0.jpg" alt="" loading="lazy"><figcaption>t1</figcaption></figure><figure class="fr"><img src="static/qual_peg_bc_1.jpg" alt="" loading="lazy"><figcaption>t2</figcaption></figure><figure class="fr"><img src="static/qual_peg_bc_2.jpg" alt="" loading="lazy"><figcaption>t3</figcaption></figure><figure class="fr"><img src="static/qual_peg_bc_3.jpg" alt="" loading="lazy"><figcaption>t4</figcaption></figure><figure class="fr"><img src="static/qual_peg_bc_4.jpg" alt="" loading="lazy"><figcaption>t5</figcaption></figure><figure class="fr"><img src="static/qual_peg_bc_5.jpg" alt="" loading="lazy"><figcaption>t6</figcaption></figure></div>
+      </div>
+      <div class="qual__row">
+        <div class="qual__lab"><b>PegInsert</b><span>LC-BC</span><em class="good">succeeds</em></div>
+        <div class="strip"><figure class="fr"><img src="static/qual_peg_lcbc_0.jpg" alt="" loading="lazy"><figcaption>t1</figcaption></figure><figure class="fr"><img src="static/qual_peg_lcbc_1.jpg" alt="" loading="lazy"><figcaption>t2</figcaption></figure><figure class="fr"><img src="static/qual_peg_lcbc_2.jpg" alt="" loading="lazy"><figcaption>t3</figcaption></figure><figure class="fr"><img src="static/qual_peg_lcbc_3.jpg" alt="" loading="lazy"><figcaption>t4</figcaption></figure><figure class="fr"><img src="static/qual_peg_lcbc_4.jpg" alt="" loading="lazy"><figcaption>t5</figcaption></figure><figure class="fr"><img src="static/qual_peg_lcbc_5.jpg" alt="" loading="lazy"><figcaption>t6</figcaption></figure></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ BIBTEX -->
+  <section id="bibtex" class="sec wrap">
+    <h2>Citation</h2>
+    <div class="cite">
+<pre id="bib">@article{yang2026languagecritique,
+  title   = {Language-Critique Imitation Learning from Suboptimal Demonstrations},
+  author  = {Yang, Chih-Han and Wu, Dai-Jie and Huang, Yun-Ping and Hsieh, Ping-Chun and Marino, Kenneth and Sun, Shao-Hua},
+  journal = {arXiv preprint arXiv:2607.01225},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2607.01225}
+}</pre>
+      <div class="cite__side">
+        <img src="static/qr_arxiv.png" alt="QR code linking to the arXiv page" width="120" height="120">
+        <button class="btn" id="copy-bib" type="button">Copy BibTeX</button>
+      </div>
+    </div>
+
+    <h3>Acknowledgments</h3>
+    <p class="prose small">This work was supported in part by the National Science and Technology Council, Taiwan, under Grants 114-2628-E-002-021-, 114-2628-E-A49-002, 115-2634-F-002-012-, and 115-2223-E-002-005-MY3, and the Taiwan Centers of Excellence in Artificial Intelligence. Shao-Hua Sun was supported by the Yushan Fellow Program of the Ministry of Education, Taiwan.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span>NTU Robot Learning Lab</span>
+    <a href="https://arxiv.org/abs/2607.01225" target="_blank" rel="noopener">arxiv.org/abs/2607.01225</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Video slot: if the MP4 is not there yet, swap the player for the "coming soon" card.
+  var v = document.getElementById("paper-video"), ph = document.getElementById("video-ph"), slot = document.getElementById("video-slot");
+  if (v && ph) {
+    var src = v.querySelector("source");
+    var fail = function () { v.hidden = true; ph.hidden = false; slot.classList.add("is-placeholder"); };
+    if (src) src.addEventListener("error", fail);
+    v.addEventListener("error", fail);
+  }
+  // Copy BibTeX.
+  var btn = document.getElementById("copy-bib"), bib = document.getElementById("bib");
+  if (btn && bib && navigator.clipboard) {
+    btn.addEventListener("click", function () {
+      navigator.clipboard.writeText(bib.textContent).then(function () {
+        btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy BibTeX"; }, 1500);
+      });
+    });
+  }
+  // Highlight the current section in the top nav.
+  var links = Array.prototype.slice.call(document.querySelectorAll(".top__nav a"));
+  var secs = links.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  function onScroll() {
+    var y = window.scrollY + 120, cur = -1;
+    secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; });
+    links.forEach(function (a, i) { a.classList.toggle("is-active", i === cur); });
+  }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+})();
+</script>
+</body>
+</html>
