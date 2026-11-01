@@ -25,10 +25,10 @@
       <a href="#idea">Idea</a>
       <a href="#method">Method</a>
       <a href="#results">Results</a>
-      <a href="#degraded">Degraded data</a>
+      <a href="#degraded">Robustness</a>
       <a href="#ablations">Ablations</a>
       <a href="#qualitative">Rollouts</a>
-      <a href="#bibtex">BibTeX</a>
+      <a href="#bibtex">Citation</a>
     </nav>
   </div>
 </header>
@@ -75,8 +75,8 @@
 
   <!-- ============================================================ VIDEO -->
   <section id="video" class="sec wrap">
-    <h2>Paper video</h2>
-    <p class="lead">A seven-minute narrated walkthrough of the problem, the idea, the loss, and the main results.</p>
+    <h2>Video</h2>
+    <p class="lead">A narrated overview of the problem, method, and main results.</p>
 
     <!-- ================================================================================
          VIDEO SLOT. Two ways to fill it:
@@ -114,28 +114,28 @@
 
   <!-- ============================================================ IDEA -->
   <section id="idea" class="sec wrap">
-    <h2>The idea</h2>
+    <h2>Key idea</h2>
     <div class="two">
       <figure class="fig">
         <img src="static/teaser.png" alt="A scalar score (0.3) and a language label both pointing at an agent. The label reads: push the second block to the green target; the action is good for the state; you should move toward the right.">
-        <figcaption>Scalar supervision versus a language label for the same state-action pair.</figcaption>
+        <figcaption>A scalar score vs. a language critique for the same state-action pair.</figcaption>
       </figure>
       <div class="pts">
-        <p><b>Imperfect demonstrations are cheap, but mixed.</b> A small expert set gives a brittle policy; adding many suboptimal trajectories brings useful behavior together with mistakes, so the policy needs to know which parts to learn from.</p>
-        <p><b>A scalar can rank but cannot explain.</b> Existing offline methods reduce supervision to one number per state or trajectory (a confidence, a discriminator score, an importance weight). It cannot say which stage of the task you are in, what went wrong, or how to fix it.</p>
-        <p><b>So we supervise with language.</b> Every state-action pair gets a short, structured critique with three parts. A small differentiable captioner turns the critique into a training loss for standard behavior cloning and diffusion policies. The captioner is used only during training, so there is no cost at test time.</p>
+        <p><b>Suboptimal data is cheap but mixed.</b> A few expert demonstrations give a brittle policy. Adding suboptimal ones brings useful behavior and mistakes alike, so the policy must know what to learn from.</p>
+        <p><b>A scalar ranks but cannot explain.</b> Prior offline methods reduce supervision to one number per state or trajectory, which cannot say what stage the task is in, what went wrong, or how to fix it.</p>
+        <p><b>We supervise with language.</b> Each state-action pair gets a three-part critique. A small differentiable captioner turns it into a training loss for behavior cloning and diffusion policies. It is used only in training, so there is no test-time cost.</p>
       </div>
     </div>
 
-    <h3>A language critique has three parts</h3>
+    <h3>A critique has three parts</h3>
     <blockquote class="crit">
       <span class="pT">You need to place the lid on the box.</span>
       <span class="pA">However, the action is not useful for the state.</span>
       <span class="pM">Also, you need to move toward the left quickly.</span>
     </blockquote>
     <div class="key">
-      <div><span class="sw sw--T"></span><b>&lt;T&gt; Task progress</b> — what you should be doing now</div>
-      <div><span class="sw sw--A"></span><b>&lt;A&gt; Action optimality</b> — whether this action is good or bad</div>
+      <div><span class="sw sw--T"></span><b>&lt;T&gt; Task progress</b> — what to do now</div>
+      <div><span class="sw sw--A"></span><b>&lt;A&gt; Action optimality</b> — whether the action is good</div>
       <div><span class="sw sw--M"></span><b>&lt;M&gt; Movement guidance</b> — how to correct it</div>
     </div>
   </section>
@@ -144,36 +144,36 @@
   <section id="method" class="sec wrap">
     <h2>Method</h2>
 
-    <h3>1. Where the labels come from</h3>
+    <h3>1. Language labels</h3>
     <figure class="fig">
       <img src="static/fig1_generator.png" alt="The language label generator: a state-action pair is turned into heuristic features such as distance to object and gripper status; three selectors for task progress, action optimality and movement guidance each sample a description snippet, which are concatenated into the label.">
-      <figcaption><b>Language label generator μ<sub>g</sub>.</b> Given a state-action pair (s, a), μ<sub>g</sub> extracts task-specific features (object distance, gripper status, …) and routes them to three selectors, &lt;T&gt;, &lt;A&gt;, &lt;M&gt;. Each samples a snippet from a pool; the snippets are concatenated into the label <i>l</i>. Applying μ<sub>g</sub> to every pair in the expert set D<sub>E</sub> and the general set D<sub>G</sub> gives the language-labeled datasets. The paper also evaluates labels written by an off-the-shelf VLM (o4-mini) and by people.</figcaption>
+      <figcaption><b>Label generator μ<sub>g</sub>.</b> From a state-action pair (s, a), μ<sub>g</sub> extracts task features (e.g., object distance, gripper status) and passes them to three selectors, &lt;T&gt;, &lt;A&gt;, &lt;M&gt;. Each samples a snippet; the snippets are concatenated into the label <i>l</i>. Applying μ<sub>g</sub> to the expert set D<sub>E</sub> and the general set D<sub>G</sub> yields the labeled datasets. We also test labels from a VLM (o4-mini) and from people.</figcaption>
     </figure>
 
-    <h3>2. From action imitation to language-critique imitation</h3>
-    <p class="prose">Let μ be a label function conditioned on a state-action pair. A policy action <i>â<sub>t</sub></i> is scored by how likely it makes the expert's critique <i>l<sub>t</sub><sup>E</sup></i>:</p>
+    <h3>2. Language-critique objective</h3>
+    <p class="prose">Given a label function μ, a policy action <i>â<sub>t</sub></i> is scored by how likely it makes the expert's critique <i>l<sub>t</sub><sup>E</sup></i>:</p>
     <div class="eq">
       <i>J</i><sub>LC</sub>(π<sub>θ</sub>) := Σ<sub><i>t</i></sub> γ<sup><i>t</i></sup> 𝔼<sub><i>s<sub>t</sub></i>, <i>a<sub>t</sub><sup>E</sup></i>, <i>l<sub>t</sub><sup>E</sup></i>, <i>â<sub>t</sub></i> ∼ π<sub>θ</sub></sub> [ log μ(<i>l<sub>t</sub><sup>E</sup></i> | <i>s<sub>t</sub></i>, <i>â<sub>t</sub></i>) ]
     </div>
-    <p class="prose">The <b>language-critique gap</b> Δ<sub>LC</sub>(π<sub>θ</sub>) := <i>J</i><sub>LC</sub>(π<sub>E</sub>) − <i>J</i><sub>LC</sub>(π<sub>θ</sub>) penalizes policy actions that make the expert critique less likely than the expert action did. Under linear-feature realizability and a <i>language-critique sufficiency</i> condition on μ (if two actions at the same state differ, their critiques must be distinguishable), minimizing the gap controls the expert-state performance gap and recovers expert behavior (Theorem A.4 in the paper).</p>
+    <p class="prose">The <b>language-critique gap</b> Δ<sub>LC</sub>(π<sub>θ</sub>) := <i>J</i><sub>LC</sub>(π<sub>E</sub>) − <i>J</i><sub>LC</sub>(π<sub>θ</sub>) penalizes actions that make the expert critique less likely than the expert action does. Under linear-feature realizability and <i>language-critique sufficiency</i> of μ (different actions at a state get distinguishable critiques), minimizing the gap controls the expert-state performance gap and recovers expert behavior (Theorem A.4).</p>
 
-    <h3>3. LLM-Captioner and the language-critique loss</h3>
+    <h3>3. LLM-Captioner and LC-loss</h3>
     <figure class="fig">
       <img src="static/fig2_method.png" alt="Three panels. (a) The LLM-Captioner: an LLM backbone with an MLP projector takes a state, action and a language instruction and is fine-tuned to predict the label. (b) LC-BC: a feedforward policy trained with the MSE behavior-cloning loss plus the language-critique loss, computed from the captioner's cross-entropy on the policy action minus that on the expert action. (c) LC-DP: the same loss on the actions a diffusion policy reconstructs, weighted per diffusion step.">
-      <figcaption><b>(a)</b> The generator is distilled into a differentiable <b>LLM-Captioner</b> μ<sub>φ</sub> (SmolLM2-135M backbone with an MLP projector), fine-tuned on both expert and suboptimal data, so it learns what expert behavior "sounds like". <b>(b)</b> <b>LC-BC</b> and <b>(c)</b> <b>LC-DP</b> add the language-critique loss to the usual behavior-cloning or diffusion loss. Gradients flow through the frozen captioner into the policy.</figcaption>
+      <figcaption><b>(a)</b> μ<sub>g</sub> is distilled into a differentiable <b>LLM-Captioner</b> μ<sub>φ</sub> (SmolLM2-135M + MLP projector), fine-tuned on expert and suboptimal data. <b>(b)</b> <b>LC-BC</b> and <b>(c)</b> <b>LC-DP</b> add the LC-loss to the standard BC or diffusion loss; gradients flow through the frozen captioner into the policy.</figcaption>
     </figure>
-    <p class="prose">With ℓ<sub>CE</sub><sup>φ</sup>(<i>l</i>, <i>s</i>, <i>a</i>) the captioner's cross-entropy of label <i>l</i> given (<i>s</i>, <i>a</i>), the loss compares the policy's action to the expert's own action on the same expert label and clips at zero:</p>
+    <p class="prose">With ℓ<sub>CE</sub><sup>φ</sup>(<i>l</i>, <i>s</i>, <i>a</i>) the captioner's cross-entropy of label <i>l</i> given (<i>s</i>, <i>a</i>), the LC-loss compares the policy action with the expert action on the same expert label, clipped at zero:</p>
     <div class="eq">
       ℒ<sub>LC</sub>(π<sub>θ</sub>, π<sub>E</sub>) = [ ℒ<sub>CE</sub>(π<sub>θ</sub>) − sg(ℒ<sub>CE</sub>(π<sub>E</sub>)) ]<sub>+</sub>
       <span class="eq__note">ℒ<sub>CE</sub>(π<sub>θ</sub>) = 𝔼[ ℓ<sub>CE</sub><sup>φ</sup>(<i>l<sub>t</sub></i>, <i>s<sub>t</sub></i>, <i>â<sub>t</sub></i>) ], &nbsp; ℒ<sub>CE</sub>(π<sub>E</sub>) = 𝔼[ ℓ<sub>CE</sub><sup>φ</sup>(<i>l<sub>t</sub></i>, <i>s<sub>t</sub></i>, <i>a<sub>t</sub><sup>E</sup></i>) ]</span>
     </div>
-    <p class="prose">The full objectives are ℒ<sub>BC</sub> + λ ℒ<sub>LC</sub> for a feedforward policy and ℒ<sub>DP</sub> + λ ℒ̃<sub>LC</sub> for a diffusion policy, where ℒ̃<sub>LC</sub> applies the same loss to the actions reconstructed at each diffusion step <i>k</i>, weighted by ω<sup><i>k</i></sup> = ᾱ<sub><i>k</i></sub> / (1 − ᾱ<sub><i>k</i></sub>) so that noisier reconstructions count less. The LC-loss upper-bounds the performance gap between π<sub>θ</sub> and π<sub>E</sub> up to the captioner's distillation residual (Section A.5).</p>
+    <p class="prose"><b>Full objectives.</b> LC-BC minimizes ℒ<sub>BC</sub> + λ ℒ<sub>LC</sub>; LC-DP minimizes ℒ<sub>DP</sub> + λ <span class="tl">ℒ</span><sub>LC</sub>, where <span class="tl">ℒ</span><sub>LC</sub> applies the LC-loss to the action reconstructed at each diffusion step <i>k</i>, weighted by ω<sup><i>k</i></sup> = ᾱ<sub><i>k</i></sub> / (1 − ᾱ<sub><i>k</i></sub>) so noisier steps count less. The LC-loss upper-bounds the performance gap between π<sub>θ</sub> and π<sub>E</sub> up to the captioner's distillation residual (Section A.5).</p>
   </section>
 
   <!-- ============================================================ RESULTS -->
   <section id="results" class="sec wrap">
     <h2>Main results</h2>
-    <p class="lead">Seven continuous-control tasks spanning navigation, driving and manipulation, with different horizons, precision requirements, multimodality, and state-action dimensionality.</p>
+    <p class="lead">Seven continuous-control tasks in navigation, driving, and manipulation, varying in horizon, precision, multimodality, and state-action dimension.</p>
 
     <ul class="envs" aria-label="Tasks">
       <li><img src="static/env_maze.jpg" alt=""><b>Maze</b><span>navigation to a sampled goal</span></li>
@@ -185,7 +185,7 @@
       <li><img src="static/env_relocate.jpg" alt=""><b>Relocate</b><span>Adroit dexterous hand</span></li>
     </ul>
 
-    <h3>Average success rate over the seven tasks</h3>
+    <h3>Average success rate (%) over seven tasks</h3>
     <div class="chartwrap"><svg viewBox="0 0 980 330" class="chart" role="img" aria-label="Average success rate over seven tasks for each method">
 <line x1="56" y1="266.0" x2="964" y2="266.0" stroke="#ECECEC"/>
 <text x="48" y="270.0" text-anchor="end" font-size="12" fill="#8A8A8A">50</text>
@@ -238,13 +238,19 @@
     <div class="legend">
       <span><i style="background:#8A8A8A"></i>base policy</span>
       <span><i style="background:#BDBDBD"></i>prior offline IL from suboptimal data</span>
-      <span><i style="background:#CD8C90"></i>same labels compressed to a scalar / categorical targets</span>
+      <span><i style="background:#CD8C90"></i>our labels as scalar / categorical targets</span>
       <span><i style="background:#990001"></i>ours</span>
     </div>
 
-    <p class="prose">LC-BC improves over BC on all seven tasks; LC-DP improves over DP on six and ties on Maze. Against the second-best method in each family, the average rises from 65.4 to 71.3 (feedforward) and from 69.7 to 72.6 (diffusion). The largest gains over the base policy are on Box-Close (66.4 → 87.6) and BlockPush (34.4 → 47.2) for LC-BC, and on Relocate (67.2 → 77.6) and BlockPush (83.6 → 88.0) for LC-DP. Some baselines remain strongest on single tasks: DWBC on Maze, DemoDICE on Box-Close, ILID on Relocate, LPB-Offline on Parking. Compressing the same labels into a scalar score or categorical &lt;T&gt;/&lt;A&gt;/&lt;M&gt; targets is worse on average and on most tasks.</p>
+    <div class="pts pts--grid">
+      <p><b>Best average in both families.</b> LC-BC reaches 71.3 vs. 65.4 for the next best (ILID); LC-DP reaches 72.6 vs. 69.7 (DP).</p>
+      <p><b>Consistent gains over the base policy.</b> LC-BC beats BC on all seven tasks; LC-DP beats DP on six and ties on Maze.</p>
+      <p><b>Largest gains.</b> LC-BC: Box-Close 66.4 → 87.6, BlockPush 34.4 → 47.2. LC-DP: Relocate 67.2 → 77.6, BlockPush 83.6 → 88.0.</p>
+      <p><b>Language beats compressed labels.</b> Turning the same labels into a scalar or categorical &lt;T&gt;/&lt;A&gt;/&lt;M&gt; targets is worse on average and on most tasks.</p>
+    </div>
+    <p class="prose small">Some prior methods still lead on single tasks: DWBC on Maze, DemoDICE on Box-Close, ILID on Relocate, and LPB-Offline on Parking.</p>
 
-    <h3>Full table</h3>
+    <h3>Per-task results</h3>
     <div class="tscroll"><table class="res">
 <thead><tr><th>Method</th><th>Maze</th><th>Parking</th><th>Box-Close</th><th>BlockPush</th><th>PegInsert</th><th>Hammer</th><th>Relocate</th><th>Average</th></tr></thead>
 <tbody>
@@ -263,41 +269,41 @@
 <tr><td class="m">LC-DP-classifier</td><td><span class="n">92.4</span><span class="sd">±2.2</span></td><td><span class="n"><b>39.2</b></span><span class="sd">±3.9</span></td><td><span class="n">67.2</span><span class="sd">±4.6</span></td><td><span class="n">82.8</span><span class="sd">±2.3</span></td><td><span class="n">52.8</span><span class="sd">±1.8</span></td><td><span class="n">77.6</span><span class="sd">±0.9</span></td><td><span class="n"><u>68.0</u></span><span class="sd">±24.8</span></td><td><span class="n">68.6</span></td></tr>
 <tr class="ours"><td class="m">LC-DP (ours)</td><td><span class="n"><b>94.4</b></span><span class="sd">±1.7</span></td><td><span class="n">37.6</span><span class="sd">±3.8</span></td><td><span class="n"><b>74.0</b></span><span class="sd">±5.7</span></td><td><span class="n"><b>88.0</b></span><span class="sd">±1.4</span></td><td><span class="n"><b>56.8</b></span><span class="sd">±2.7</span></td><td><span class="n"><b>80.0</b></span><span class="sd">±3.2</span></td><td><span class="n"><b>77.6</b></span><span class="sd">±4.1</span></td><td><span class="n"><b>72.6</b></span></td></tr>
 </tbody></table></div>
-<p class="tcap"><b>Table 1.</b> Success rate (%) on each task, mean ± std over 5 training seeds × 50 rollouts per seed; the last column averages over tasks. Within each policy family and column, <b>bold</b> is best and <u>underline</u> second-best.</p>
+<p class="tcap"><b>Table 1.</b> Success rate (%), mean ± std over 5 seeds × 50 rollouts; the last column averages over tasks. <b>Bold</b>: best, <u>underline</u>: second-best, within each family and column (same in all tables).</p>
     <details class="more">
       <summary>Baselines</summary>
       <ul>
         <li><b>BC</b> — behavior cloning on the expert set.</li>
-        <li><b>DWBC</b> — discriminator-weighted BC; a discriminator separates expert from non-expert data and reweights the imitation loss.</li>
+        <li><b>DWBC</b> — BC reweighted by a discriminator that separates expert from non-expert data.</li>
         <li><b>DemoDICE</b> — offline stationary-distribution matching with a KL regularizer toward the general data.</li>
-        <li><b>ILID</b> — selects general-data demonstrations whose resulting states lie on the expert manifold, then runs BC on expert plus selected data.</li>
-        <li><b>DP</b> — diffusion policy trained on the expert set only.</li>
-        <li><b>LPB-Offline</b> — offline adaptation of LPB, using a dynamics model trained on general data to guide the diffusion policy toward demonstrated behavior.</li>
-        <li><b>LC-*-scalar</b> — the same language labels reduced to a single scalar under an LC-loss-style objective.</li>
-        <li><b>LC-*-classifier</b> — the labels mapped to categorical &lt;T&gt;, &lt;A&gt;, &lt;M&gt; targets, keeping their structure.</li>
+        <li><b>ILID</b> — BC on the expert set plus general-data demonstrations whose resulting states lie on the expert manifold.</li>
+        <li><b>DP</b> — diffusion policy on the expert set.</li>
+        <li><b>LPB-Offline</b> — offline LPB; a dynamics model trained on general data guides the diffusion policy toward demonstrated behavior.</li>
+        <li><b>LC-*-scalar</b> — our labels reduced to one scalar, trained with an LC-loss-style objective.</li>
+        <li><b>LC-*-classifier</b> — our labels as categorical &lt;T&gt;, &lt;A&gt;, &lt;M&gt; targets, keeping their structure.</li>
       </ul>
     </details>
   </section>
 
   <!-- ============================================================ DEGRADED DATA -->
   <section id="degraded" class="sec wrap">
-    <h2>Learning from degraded demonstration data</h2>
-    <p class="lead">Are language critiques still worth their labeling and training cost when expert data is noisy or scarce? Two regimes on Box-Close.</p>
+    <h2>Robustness to degraded data</h2>
+    <p class="lead">Do language critiques still help when expert data is noisy or scarce? Two settings on Box-Close.</p>
 
     <div class="two two--text">
       <div>
-        <h3>Mixed-quality demonstrations</h3>
-        <p class="prose">Real expert data is often noisy, so a clean expert partition may not exist. Here the clean expert set is dropped entirely. From a single labeled dataset, a <em>pseudo-expert</em> set is formed by keeping runs of N consecutive transitions whose &lt;A&gt; component is positive. Larger N filters more strictly; the share of selected samples that are truly expert rises from 32.9% (N=2) to 86.8% (N=10). All methods train on identical partitions.</p>
-        <p class="prose">LC-BC and LC-DP are the best in their families at every N, with the largest margins on the noisiest sets: at N=3, LC-BC reaches 78.0 vs. 64.7 for the next best method; at N=2, LC-DP reaches 70.0 vs. 58.7. Both also beat their scalar and classifier variants at every threshold, so the gain comes from the critiques rather than from the filtering.</p>
+        <h3>Noisy expert selection</h3>
+        <p class="prose"><b>Setup.</b> No clean expert set. A <em>pseudo-expert</em> set is selected from the labeled data by keeping runs of N consecutive transitions with a positive &lt;A&gt;. Larger N is stricter: the true-expert share rises from 32.9% (N=2) to 86.8% (N=10). All methods use the same partitions.</p>
+        <p class="prose"><b>Result.</b> LC-BC and LC-DP are best in their families at every N, with the largest margins on the noisiest sets (N=3: LC-BC 78.0 vs. 64.7; N=2: LC-DP 70.0 vs. 58.7). Both also beat their scalar and classifier variants at every N, so the gain comes from the critiques, not the filtering.</p>
       </div>
       <div>
-        <h3>Fewer expert demonstrations</h3>
-        <p class="prose">Expert demonstrations are the expensive part of the dataset. The expert set is subsampled to ρ ∈ {2%, 5%, 10%, 100%} while all suboptimal data and its labels are kept.</p>
-        <p class="prose">Language supervision compensates for the shortage: LC-BC at ρ=10% (93.2) matches BC trained on the full expert set (94.0), and LC-DP at ρ=5% (92.4) is within two points of DP at full data (94.4). At every ρ both methods improve over their base policies, and over the scalar and categorical variants in all but two cells (LC-BC-classifier at 2%, LC-DP-scalar at 10%, both within one standard deviation).</p>
+        <h3>Scarce expert data</h3>
+        <p class="prose"><b>Setup.</b> The expert set is subsampled to ρ ∈ {2%, 5%, 10%, 100%}; all suboptimal data and labels are kept.</p>
+        <p class="prose"><b>Result.</b> LC-BC at ρ=10% (93.2) matches BC with the full expert set (94.0); LC-DP at ρ=5% (92.4) is within two points of full-data DP (94.4). Both beat their base policies at every ρ, and their scalar and classifier variants in all but two cells (LC-BC-classifier at 2%, LC-DP-scalar at 10%, both within one std).</p>
       </div>
     </div>
     <div class="tscroll"><table class="res">
-<thead><tr><th></th><th colspan="4" class="grp">Mixed-quality demonstrations (N, expert accuracy)</th><th colspan="4" class="grp">Data efficiency (fraction ρ of expert data)</th></tr>
+<thead><tr><th></th><th colspan="4" class="grp">Noisy expert selection (N, true-expert share)</th><th colspan="4" class="grp">Scarce expert data (fraction ρ kept)</th></tr>
 <tr><th>Method</th><th>N=2 (32.9%)</th><th>N=3 (48.9%)</th><th>N=5 (68.4%)</th><th>N=10 (86.8%)</th><th>ρ=2%</th><th>ρ=5%</th><th>ρ=10%</th><th>ρ=100%</th></tr></thead>
 <tbody>
 <tr class="fam"><td colspan="9">Feedforward policies</td></tr>
@@ -315,17 +321,17 @@
 <tr><td class="m">LC-DP-classifier</td><td><span class="n"><u>58.7</u></span><span class="sd">±3.1</span></td><td><span class="n">88.7</span><span class="sd">±1.2</span></td><td><span class="n"><u>92.7</u></span><span class="sd">±2.3</span></td><td><span class="n"><u>96.0</u></span><span class="sd">±2.0</span></td><td><span class="n"><u>73.2</u></span><span class="sd">±3.6</span></td><td><span class="n"><u>85.6</u></span><span class="sd">±1.7</span></td><td><span class="n">94.0</span><span class="sd">±2.0</span></td><td><span class="n">94.0</span><span class="sd">±0.0</span></td></tr>
 <tr class="ours"><td class="m">LC-DP (ours)</td><td><span class="n"><b>70.0</b></span><span class="sd">±2.0</span></td><td><span class="n"><b>92.0</b></span><span class="sd">±2.0</span></td><td><span class="n"><b>94.0</b></span><span class="sd">±0.0</span></td><td><span class="n"><b>96.7</b></span><span class="sd">±1.2</span></td><td><span class="n"><b>77.6</b></span><span class="sd">±7.1</span></td><td><span class="n"><b>92.4</b></span><span class="sd">±1.7</span></td><td><span class="n"><u>94.4</u></span><span class="sd">±1.7</span></td><td><span class="n"><b>98.8</b></span><span class="sd">±1.1</span></td></tr>
 </tbody></table></div>
-<p class="tcap"><b>Table 2.</b> Success rate (%) on Box-Close, 50 rollouts per seed. <i>Left:</i> no clean expert set; a pseudo-expert set is selected from the general dataset by keeping N consecutive transitions whose &lt;A&gt; component is positive (3 seeds). The percentage in parentheses is the share of selected samples that came from the true expert set. <i>Right:</i> the expert set is subsampled to a fraction ρ, keeping all suboptimal data and labels (5 seeds). <b>Bold</b> best, <u>underline</u> second-best within each family and column.</p>
+<p class="tcap"><b>Table 2.</b> Success rate (%) on Box-Close, 50 rollouts per seed. <i>Left:</i> noisy expert selection, 3 seeds; the percentage is the share of selected samples from the true expert set. <i>Right:</i> scarce expert data, 5 seeds.</p>
   </section>
 
   <!-- ============================================================ ABLATIONS -->
   <section id="ablations" class="sec wrap">
     <h2>Language label ablations</h2>
-    <p class="lead">All on Box-Close, 5 seeds × 50 rollouts. Which parts of the critique matter, whether the labels can come from a general VLM or from people, and which properties of language carry the gain.</p>
+    <p class="lead">All on Box-Close, 5 seeds × 50 rollouts: which critique components matter, which properties of language drive the gain, and whether labels can come from a VLM or from people.</p>
 
+    <h3>Which components matter</h3>
     <div class="two two--tables">
       <div>
-        <h3>Which components matter</h3>
         <div class="tscroll"><table class="res"><thead><tr><th>&lt;T&gt;</th><th>&lt;A&gt;</th><th>&lt;M&gt;</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
 <tr><td class="m">×</td><td class="c">×</td><td class="c">✓</td><td><span class="n">74.8</span><span class="sd">±5.8</span></td><td><span class="n">66.0</span><span class="sd">±4.9</span></td></tr>
 <tr><td class="m">×</td><td class="c">✓</td><td class="c">×</td><td><span class="n">79.6</span><span class="sd">±11.4</span></td><td><span class="n">68.0</span><span class="sd">±5.8</span></td></tr>
@@ -335,24 +341,15 @@
 <tr><td class="m">×</td><td class="c">✓</td><td class="c">✓</td><td><span class="n">85.6</span><span class="sd">±7.7</span></td><td><span class="n">68.0</span><span class="sd">±5.8</span></td></tr>
 <tr class="ours"><td class="m">✓</td><td class="c">✓</td><td class="c">✓</td><td><span class="n"><u>87.6</u></span><span class="sd">±6.5</span></td><td><span class="n"><b>74.0</b></span><span class="sd">±5.7</span></td></tr>
 </tbody></table></div>
-<p class="tcap"><b>Table 3a. Structure.</b> Ablating the three label components on Box-Close (5 seeds × 50 rollouts). The full label is the only configuration that improves LC-DP over DP (72.4); for LC-BC, &lt;T&gt;+&lt;M&gt; scores slightly higher than the full label, within seed variance.</p>
+<p class="tcap"><b>Table 3.</b> Ablating the three critique components.</p>
       </div>
-      <div>
-        <h3>Labels from a VLM</h3>
-        <div class="tscroll"><table class="res"><thead><tr><th>Language label</th><th>μ<sub>φ</sub> size</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
-<tr><td class="m">o4-mini</td><td class="c">135M</td><td><span class="n">70.0</span><span class="sd">±12.4</span></td><td><span class="n">70.4</span><span class="sd">±4.8</span></td></tr>
-<tr><td class="m">o4-mini, concise</td><td class="c">135M</td><td><span class="n">70.4</span><span class="sd">±5.9</span></td><td><span class="n">70.0</span><span class="sd">±6.8</span></td></tr>
-<tr><td class="m">o4-mini, μ<sub>g</sub>-style</td><td class="c">135M</td><td><span class="n">64.4</span><span class="sd">±12.8</span></td><td><span class="n">72.8</span><span class="sd">±6.4</span></td></tr>
-<tr><td class="m">o4-mini</td><td class="c">360M</td><td><span class="n"><u>74.0</u></span><span class="sd">±9.5</span></td><td><span class="n"><b>74.8</b></span><span class="sd">±9.7</span></td></tr>
-<tr class="ours"><td class="m">μ<sub>g</sub> (ours)</td><td class="c">135M</td><td><span class="n"><b>87.6</b></span><span class="sd">±6.5</span></td><td><span class="n"><u>74.0</u></span><span class="sd">±5.7</span></td></tr>
-<tr><td class="m">μ<sub>g</sub></td><td class="c">360M</td><td><span class="n">70.4</span><span class="sd">±9.2</span></td><td><span class="n">70.8</span><span class="sd">±3.6</span></td></tr>
-</tbody></table></div>
-<p class="tcap"><b>Table 3b. Generator.</b> Replacing μ<sub>g</sub> with labels written by OpenAI o4-mini, raw or post-processed (<i>concise</i>: shortened; <i>μ<sub>g</sub>-style</i>: rewritten into the μ<sub>g</sub> template), across two LLM-Captioner sizes (SmolLM2-135M / 360M).</p>
-        <p class="prose small">VLM labels are more diverse and verbose. With the larger 360M captioner they match μ<sub>g</sub> for LC-DP (74.8 vs. 74.0) and reach 74.0 for LC-BC, well above BC but below μ<sub>g</sub>. Scaling the captioner helps the richer VLM labels (+4.0 / +4.4) but hurts with the low-entropy μ<sub>g</sub> templates.</p>
+      <div class="pts">
+        <p><b>Only the full critique helps LC-DP.</b> Every partial label stays below DP (72.4); the full label reaches 74.0.</p>
+        <p><b>LC-BC: &lt;T&gt;+&lt;M&gt; is on par with the full label.</b> It scores slightly higher (92.4 vs. 87.6), within seed variance.</p>
       </div>
     </div>
 
-    <h3>What properties of language matter</h3>
+    <h3>Which properties of language matter</h3>
     <div class="tscroll"><table class="res"><thead><tr><th>Supervision</th><th>Pre.</th><th>Sem.</th><th>Cmp.</th><th>Acc.</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
 <tr><td class="m">None (BC / DP)</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td><span class="n">66.4</span><span class="sd">±14.6</span></td><td><span class="n"><u>72.4</u></span><span class="sd">±4.3</span></td></tr>
 <tr><td class="m">Classifier heads</td><td class="c">–</td><td class="c">×</td><td class="c">×</td><td class="c">✓</td><td><span class="n">87.2</span><span class="sd">±11.2</span></td><td><span class="n">67.2</span><span class="sd">±4.6</span></td></tr>
@@ -364,17 +361,37 @@
 <tr><td class="m">μ<sub>g</sub>-shuffled</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">×</td><td><span class="n">69.2</span><span class="sd">±12.7</span></td><td><span class="n">67.6</span><span class="sd">±4.3</span></td></tr>
 <tr class="ours"><td class="m">μ<sub>g</sub> (ours)</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td><span class="n">87.6</span><span class="sd">±6.5</span></td><td><span class="n"><b>74.0</b></span><span class="sd">±5.7</span></td></tr>
 </tbody></table></div>
-<p class="tcap"><b>Table 3c. Label form.</b> Four properties of the supervision: <i>Pre.</i> the captioner μ<sub>φ</sub> is pretrained; <i>Sem.</i> tokens carry lexical meaning (<i>partly</i>: through subword names); <i>Cmp.</i> compact, variable-length labels; <i>Acc.</i> labels are aligned with the state-action pair. Token formats replace μ<sub>g</sub> with categorical tokens; μ<sub>g</sub>-shuffled permutes labels within the dataset; μ<sub>g</sub>-verbose rewrites them in longer human-style prose.</p>
+<p class="tcap"><b>Table 4.</b> <i>Pre.</i>: the captioner μ<sub>φ</sub> is pretrained. <i>Sem.</i>: tokens carry lexical meaning (<i>partly</i>: via subword names). <i>Cmp.</i>: compact, variable-length labels. <i>Acc.</i>: labels match the state-action pair. Token variants replace μ<sub>g</sub> labels with categorical tokens; μ<sub>g</sub>-shuffled permutes labels across the dataset; μ<sub>g</sub>-verbose rewrites them as longer human-style prose.</p>
     <div class="pts pts--grid">
       <p><b>Accuracy is essential.</b> Shuffling labels keeps the vocabulary and format but drops success from 87.6 / 74.0 to 69.2 / 67.6.</p>
       <p><b>Compact beats verbose.</b> Variable-length named tokens gain 2.0 / 2.4 over fixed-length ones; verbose rewrites hurt both policies.</p>
-      <p><b>Word meaning helps a little.</b> Descriptively named tokens beat opaque ones by 1.6 for both policies.</p>
-      <p><b>Policies differ.</b> On this task, any accurate compact signal recovers most of LC-BC's gain (though in Table 1 LC-BC beats the classifier variant on all seven tasks, 71.3 vs. 63.1 on average). LC-DP improves only with accurate, compact, <em>pretrained natural-language</em> supervision: 74.0 vs. 67.2 (classifier heads) and 63.2 (no pretraining).</p>
+      <p><b>Word meaning helps a little.</b> Named tokens beat opaque ones by 1.6 for both policies.</p>
+      <p><b>Policies differ.</b> Any accurate, compact signal recovers most of LC-BC's gain on this task (though LC-BC beats its classifier variant on all seven tasks in Table 1, 71.3 vs. 63.1). LC-DP improves only with accurate, compact, <em>pretrained natural-language</em> supervision: 74.0 vs. 67.2 (classifier heads) and 63.2 (no pretraining).</p>
     </div>
 
-    <h3>Labels written by people</h3>
+    <h3>Labels from a VLM</h3>
     <div class="two two--tables">
-      <div><div class="tscroll"><table class="res res--narrow"><thead><tr><th>Method</th><th>Box-Close, 2% expert data</th></tr></thead><tbody>
+      <div>
+        <div class="tscroll"><table class="res"><thead><tr><th>Language label</th><th>μ<sub>φ</sub> size</th><th>LC-BC</th><th>LC-DP</th></tr></thead><tbody>
+<tr><td class="m">o4-mini</td><td class="c">135M</td><td><span class="n">70.0</span><span class="sd">±12.4</span></td><td><span class="n">70.4</span><span class="sd">±4.8</span></td></tr>
+<tr><td class="m">o4-mini, concise</td><td class="c">135M</td><td><span class="n">70.4</span><span class="sd">±5.9</span></td><td><span class="n">70.0</span><span class="sd">±6.8</span></td></tr>
+<tr><td class="m">o4-mini, μ<sub>g</sub>-style</td><td class="c">135M</td><td><span class="n">64.4</span><span class="sd">±12.8</span></td><td><span class="n">72.8</span><span class="sd">±6.4</span></td></tr>
+<tr><td class="m">o4-mini</td><td class="c">360M</td><td><span class="n"><u>74.0</u></span><span class="sd">±9.5</span></td><td><span class="n"><b>74.8</b></span><span class="sd">±9.7</span></td></tr>
+<tr class="ours"><td class="m">μ<sub>g</sub> (ours)</td><td class="c">135M</td><td><span class="n"><b>87.6</b></span><span class="sd">±6.5</span></td><td><span class="n"><u>74.0</u></span><span class="sd">±5.7</span></td></tr>
+<tr><td class="m">μ<sub>g</sub></td><td class="c">360M</td><td><span class="n">70.4</span><span class="sd">±9.2</span></td><td><span class="n">70.8</span><span class="sd">±3.6</span></td></tr>
+</tbody></table></div>
+<p class="tcap"><b>Table 5.</b> μ<sub>g</sub> replaced by OpenAI o4-mini labels, raw or post-processed (<i>concise</i>: shortened; <i>μ<sub>g</sub>-style</i>: rewritten into the μ<sub>g</sub> template), with two captioner sizes (SmolLM2-135M / 360M).</p>
+      </div>
+      <div class="pts">
+        <p><b>VLM labels work with a larger captioner.</b> With 360M, they match μ<sub>g</sub> for LC-DP (74.8 vs. 74.0) and reach 74.0 for LC-BC, well above BC but below μ<sub>g</sub>.</p>
+        <p><b>Captioner size should fit label richness.</b> Scaling to 360M helps the diverse, verbose VLM labels (+4.0 / +4.4) but hurts the low-entropy μ<sub>g</sub> templates.</p>
+      </div>
+    </div>
+
+    <h3>Labels from people</h3>
+    <div class="two two--tables">
+      <div>
+        <div class="tscroll"><table class="res res--narrow"><thead><tr><th>Method</th><th>Box-Close, 2% expert data</th></tr></thead><tbody>
 <tr class="fam"><td colspan="2">Feedforward policies</td></tr>
 <tr><td class="m">BC</td><td><span class="n">48.8</span><span class="sd">±11.9</span></td></tr>
 <tr><td class="m">DWBC</td><td><span class="n">52.0</span><span class="sd">±14.4</span></td></tr>
@@ -391,10 +408,12 @@
 <tr><td class="m">LC-DP-classifier</td><td><span class="n">73.2</span><span class="sd">±3.6</span></td></tr>
 <tr class="ours"><td class="m">LC-DP (ours)</td><td><span class="n"><b>77.6</b></span><span class="sd">±7.1</span></td></tr>
 <tr class="ours"><td class="m">LC-DP (human labels)</td><td><span class="n"><u>74.4</u></span><span class="sd">±2.6</span></td></tr>
-</tbody></table></div></div>
-      <div>
-        <p class="prose small">Ten annotators (not coauthors) labeled 2% of the expert data for Box-Close from current/next-state images, choosing and freely editing &lt;T&gt;, &lt;A&gt;, &lt;M&gt; snippets by their own judgment; the suboptimal data kept its μ<sub>g</sub> labels. Human-labeled LC-BC reaches 68.4, +19.6 over BC and above every prior baseline except DemoDICE; human-labeled LC-DP reaches 74.4, +3.2 over DP and second-best in its family. Both sit below their μ<sub>g</sub>-labeled counterparts, with a smaller gap for LC-DP.</p>
-        <p class="tcap"><b>Table 17.</b> Success rate (%) on Box-Close with 2% of the expert data, 5 seeds × 50 rollouts. <b>Bold</b> best, <u>underline</u> second-best within each family.</p>
+</tbody></table></div>
+<p class="tcap"><b>Table 6.</b> Success rate (%) on Box-Close with 2% of the expert data.</p>
+      </div>
+      <div class="pts">
+        <p><b>Setup.</b> Ten annotators (not coauthors) labeled 2% of the expert data from current/next-state images, choosing and freely editing &lt;T&gt;, &lt;A&gt;, &lt;M&gt; snippets. The suboptimal data kept its μ<sub>g</sub> labels.</p>
+        <p><b>Result.</b> Human-labeled LC-BC reaches 68.4 (+19.6 over BC), above every prior baseline except DemoDICE. Human-labeled LC-DP reaches 74.4 (+3.2 over DP), second-best in its family. Both trail their μ<sub>g</sub>-labeled versions by 3.2 points.</p>
       </div>
     </div>
   </section>
@@ -402,7 +421,7 @@
   <!-- ============================================================ QUALITATIVE -->
   <section id="qualitative" class="sec wrap">
     <h2>Qualitative rollouts</h2>
-    <p class="lead">Key frames from one BC rollout and one LC-BC rollout on the same task (Figures 15 and 16 in the paper).</p>
+    <p class="lead">Key frames from BC and LC-BC rollouts on Box-Close and PegInsert.</p>
 
     <div class="qual">
       <div class="qual__row">
@@ -413,7 +432,7 @@
         <div class="qual__lab"><b>Box-Close</b><span>LC-BC</span><em class="good">succeeds</em></div>
         <div class="strip"><figure class="fr"><img src="static/qual_boxclose_lcbc_0.jpg" alt="" loading="lazy"><figcaption>t1</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_1.jpg" alt="" loading="lazy"><figcaption>t2</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_2.jpg" alt="" loading="lazy"><figcaption>t3</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_3.jpg" alt="" loading="lazy"><figcaption>t4</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_4.jpg" alt="" loading="lazy"><figcaption>t5</figcaption></figure><figure class="fr"><img src="static/qual_boxclose_lcbc_5.jpg" alt="" loading="lazy"><figcaption>t6</figcaption></figure></div>
       </div>
-      <p class="prose small">The LC-BC agent keeps a consistently low LC-loss through the episode; from the fourth frame its generated labels read like "the action is good for the state" and "you need to move toward the left gently", and it aligns the lid and closes the box. The BC agent drifts off the training distribution in the later frames, its LC-loss spikes (0.17 and 0.61), and it cannot recover.</p>
+      <p class="prose small"><b>LC-BC</b> keeps a low LC-loss throughout; from t4 its generated labels read "the action is good for the state" and "you need to move toward the left gently", and it aligns the lid and closes the box. <b>BC</b> drifts off the training distribution in later frames, its LC-loss spikes (0.17, 0.61), and it does not recover.</p>
     </div>
     <div class="qual">
       <div class="qual__row">
