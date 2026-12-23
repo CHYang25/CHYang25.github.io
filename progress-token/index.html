@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Progress Token: Disambiguating Behaviors with Progress Estimation for VLA Policies</title>
-  <meta name="description" content="A single progress estimate helps a vision-language-action policy decide when to repeat an action, move on, or stop. A collaboration between Shennongshi and NTU Robot Learning Lab.">
+  <meta name="description" content="When the first stir looks like the last, how does a robot know when to stop? Adding progress to the prompt raised SmolVLA’s average success from 2.9% to 64.4% across seven tasks.">
   <meta name="author" content="Chih-Han Yang, Huai-Chih Wang, Shih-Chuan Wang, Yao Su, Ju-Chun Ko, Shao-Hua Sun">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Progress Token: Disambiguating Behaviors with Progress Estimation for VLA Policies">
-  <meta property="og:description" content="How can a robot tell when to stop stirring if every turn looks the same?">
+  <meta property="og:description" content="The first stir looks just like the last. We taught a robot to read its progress, then used that same number to keep it stirring for 44 turns.">
   <meta property="og:url" content="https://chyang25.github.io/progress-token/">
   <meta property="og:image" content="https://chyang25.github.io/progress-token/assets/stir-wok.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -43,7 +43,7 @@
     <article>
       <header class="intro">
         <h1>Progress Token: <span>Disambiguating Behaviors</span> <span>with Progress Estimation</span> <span>for VLA Policies</span></h1>
-        <p class="takeaway">We trained a robot to stir rice 10 to 15 times, then got it to stir 44 times by changing one number.</p>
+        <p class="takeaway">One number in the prompt helped our robots decide when to keep going, when to stop, and when to try again.</p>
         <p class="authors">
           <span>Chih-Han Yang<sup>1,2</sup>,</span> <span>Huai-Chih Wang<sup>1,2</sup>,</span>
           <span>Shih-Chuan Wang<sup>2</sup>,</span> <span>Yao Su<sup>2</sup>,</span>
@@ -282,7 +282,7 @@
           </svg>
         </div>
         <figcaption>
-          <p><strong>Figure 1.</strong> Progress-Token VLA, adapted from <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Figure 2 of the paper</a>. The robot stirs 12 times, then lifts the ladle when the prompt reads “Progress: 100”.</p>
+          <p><strong>Figure 1.</strong> In this example, the robot stirs 12 times and lifts the ladle as progress reaches 100. Adapted from <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Figure 2 of the paper</a>.</p>
           <button class="playback" type="button" hidden aria-controls="pipeline">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path class="pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>
@@ -294,13 +294,13 @@
       </figure>
       <section id="method">
         <div class="copy">
-          <h2>When should the robot stop stirring?</h2>
-          <p>“Stir the egg fried rice, then lift the ladle.” That’s the instruction we gave our robot in both of the images below. In one, it’s just finished its first turn around the wok. In the other, it’s done stirring. Can you tell which is which?</p>
+          <h2>One more stir, or lift the ladle?</h2>
+          <p>Imagine walking into the kitchen just as the robot finishes a turn around the wok. Its instruction is “Stir the egg fried rice, then lift the ladle.” You can see the rice, the ladle, and exactly where the arm is. Can you tell what it should do next?</p>
         </div>
         <figure class="comparison medium">
           <div>
             <img src="assets/history-2.png" width="398" height="224" loading="lazy" alt="The ladle in the wok early in the task.">
-            <p>Early in the task</p>
+            <p>After the first turn</p>
             <strong>Continue stirring</strong>
           </div>
           <div>
@@ -310,24 +310,26 @@
           </div>
         </figure>
         <div class="copy">
-          <p>It would be a lot easier if you’d watched the robot cook. But many vision-language-action models (VLAs) choose their next movement based on the instruction, the current camera images, and the robot’s joint positions. Every time the ladle comes back around, all three look much the same.</p>
-          <p>We ran into this problem outside the kitchen, too. One of our robots has to open a drawer, look inside with its wrist camera, and close it. The drawer looks just as open before the inspection as it does afterwards. We call this <em>progress ambiguity</em>.</p>
-          <p>We could show the VLA earlier images, or break the task into steps and tell it which step to perform. We wondered how much of that history we could capture in a single number.</p>
-          <h3>How does it work?</h3>
-          <p>Suppose we’re 65% of the way through a demonstration. We add <mark>Progress: 65</mark> to the instruction. The VLA reads that text with the same tokenizer it uses to read “stir the egg fried rice.” We call this approach <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Progress-Token VLA</a>.</p>
-          <p>Where does the 65 come from? During training, we know how long each expert demonstration lasted. For example, at step 130 of a 200-step demonstration, we’re 65% of the way through. If the task ends before the recording does, we can use the completion step as the endpoint and label the remaining frames 100%. Nobody has to mark where each stir begins or ends.</p>
-          <p>We fine-tune the VLA to predict the expert’s next movements from the image, robot state, and updated instruction. The architecture and training objective stay the same. In SmolVLA and π0.5, the action expert uses flow matching to turn noise into a short sequence of movements called an <em>action chunk</em>.</p>
-          <p>When the robot cooks on its own, we don’t know how long it’ll take. So we train a separate model, usually ReWiND, to estimate progress from the instruction and a sample of the camera frames the robot has seen so far. After each action chunk, we update the estimate and put the new number in the prompt.</p>
-          <p>The curve labeled ψ in the animation shows how we can change the number before the VLA reads it. In this example it rises slowly at first, then faster as the robot finishes. For the main results below, we simply multiply the estimate by 100 and round to the nearest integer.</p>
-          <p>This division of labor is useful. The estimator can look all the way back to the start of the task, while the VLA still gets just the current view. We can even swap out the estimator or the VLA independently, as long as they agree on how to write and read the number.</p>
+          <p>If you’d watched from the start, you could have counted the turns. Many vision-language-action models (VLAs) have to decide using just the current camera images, the robot’s joint positions, and the instruction.</p>
+          <p>Even a perfect demonstration can give the model mixed signals. <strong>Nearly identical inputs call for different actions</strong> depending on how much of the task the robot has completed. We call this <em>progress ambiguity</em>.</p>
+          <h3>What the camera misses</h3>
+          <p>When we asked SmolVLA to pour oil into the wok, we saw the arm hesitate. It would reach toward the bottle, back away, then reach for it again. From the camera’s angle, it was hard to see how much oil had already gone in.</p>
+          <p>We saw the same ambiguity in simulation. A robot had to open a drawer, inspect it with its wrist camera, and close it. The drawer looked just as open before the inspection as it did afterward.</p>
+          <p>We wanted the robot to keep track of what it had already done without asking people to label every step or write rules for when to move on.</p>
+          <h3>How much history fits in one number?</h3>
+          <p>Think back to walking into the kitchen. If someone told you “we’re about halfway through,” you’d know to keep stirring. Our idea was to give the robot that same hint by <strong>summarizing its history as a single progress estimate</strong>.</p>
+          <p>Robotics researchers often use progress estimates as rewards during training. In <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Progress-Token VLA</a>, we put the estimate right in the instruction, where the policy can read it every time it chooses its next move.</p>
+          <p><strong>During training, we get progress labels directly from demonstrations.</strong> If an expert finishes a task in 200 steps, step 130 is 65% of the way through. We append <mark>Progress: 65</mark> to the instruction and fine-tune the VLA to predict the expert’s next few movements, called an <em>action chunk</em>. The VLA reads those digits with its existing tokenizer. Its architecture and training objective stay the same.</p>
+          <p><strong>At the wok, the robot has to estimate its own progress.</strong> We train a separate model, usually ReWiND, to read the instruction and a sample of camera frames going back to the start of the task. After each action chunk, the estimator updates the number. The VLA gets the updated prompt, the current view, and the robot state.</p>
+          <p>In our main experiments, we multiply the estimate by 100 and round it. The curve labeled ψ in the animation illustrates another option that makes the number rise slowly at first and faster near the end.</p>
         </div>
       </section>
       <section id="results">
         <div class="copy">
-          <h2>From picking up blocks to cooking rice</h2>
-          <p>We chose seven tasks where it’s easy to lose track of what’s already happened. In one, the robot picks up a red block and puts it back in exactly the same spot three times. In another, it pours oil in a circle around a wok. Even looking straight into the wok, it’s hard to see how much oil has gone in.</p>
-          <p>We tried three ways of giving SmolVLA more information. ContextVLA compresses earlier images and combines them with the current view. SeqVLA gets a prompt for each subtask and learns when to switch to the next one. Our method adds the progress estimate.</p>
-          <p>Across all seven tasks, progress tokens raised SmolVLA’s average success rate from <strong>2.9% to 64.4%</strong>. ContextVLA reached 15.4% and SeqVLA reached 27.7%. When we tried progress tokens with π0.5, the average went up to <strong>80.7%</strong>.</p>
+          <h2>SmolVLA improved on all seven tasks</h2>
+          <p>We gave SmolVLA 20 chances to stir the rice and lift the ladle. It succeeded once. With progress tokens, it succeeded in <strong>16 of 20 trials</strong>. With π0.5 and progress tokens, the robot completed 19 of 20 stirring trials and all 20 oil-pouring trials.</p>
+          <p>Across three simulated tasks and four real-world tasks, progress tokens raised <strong>SmolVLA’s average success rate from 2.9% to 64.4%</strong>. With π0.5 and progress tokens, we reached <strong>80.7%</strong>.</p>
+          <p>We also tested two other ways to give SmolVLA a sense of the past. ContextVLA, which compresses earlier camera frames, averaged 15.4%. SeqVLA, which learns when to switch between labeled subtasks, averaged 27.7%.</p>
         </div>
         <figure class="results-chart">
           <div class="task-list" role="group" aria-label="Select a task to compare success rates" hidden>
@@ -351,34 +353,36 @@
             <div class="score ours" style="--rate:64.4%"><span>SmolVLA + Progress Token</span><i></i><b>64.4%</b></div>
             <div class="score ours" style="--rate:80.7%"><span>π0.5 + Progress Token</span><i></i><b>80.7%</b></div>
           </div>
-          <figcaption class="medium"><p><strong>Figure 2.</strong> We ran 50 trials per simulated task in RoboTwin and 20 per real-world task with a single ROBOTIS arm or two UR10e arms. Each task contributes equally to the average.</p></figcaption>
+          <figcaption class="medium"><p><strong>Figure 2.</strong> We ran 50 trials per simulated task in RoboTwin and 20 per real-world task with a single ROBOTIS arm or two UR10e arms. Each task counts equally toward the average.</p></figcaption>
         </figure>
         <div class="copy">
-          <p>Take a look at the stirring task. With progress tokens, SmolVLA finished stirring and lifted the ladle in 16 of 20 trials. Without them, it succeeded once. Neither ContextVLA nor SeqVLA succeeded in any of the 20 trials.</p>
-          <p>On the real block swap, giving the robot explicit subtasks worked better. SeqVLA succeeded in 14 of 20 trials, compared with 10 for SmolVLA with progress tokens. With π0.5 and progress tokens, the robot completed 18 swaps.</p>
-          <h3>How much does it cost to look back?</h3>
-          <p>We <a href="progress-token.pdf#page=5" target="_blank" rel="noopener">timed each prediction</a> on the ROBOTIS pick-and-place task. Our estimator looked at 24 frames, but the VLA only had to read a few extra tokens. On an RTX 4060, a prediction took 172 milliseconds, up from 149.4 for SmolVLA alone. ContextVLA took 245.2 milliseconds with eight frames.</p>
-          <p>Training the estimator was relatively inexpensive, too. For the same number of training samples, the policy and estimator used a total of 12.11 H200 GPU-hours, 3.7% more than SmolVLA alone.</p>
+          <h3>Three trips to the same spot</h3>
+          <p>In the simulated pick-and-place task, the robot has to pick up a red block and put it back in exactly the same spot three times. Each repetition erases the visible evidence of the last one. SmolVLA with progress tokens succeeded in <strong>34 of 50 trials</strong>. The best of the three baselines managed five.</p>
+          <p>On the real block swap, explicit subtasks gave SmolVLA an advantage. SeqVLA completed 14 of 20 swaps, compared with 10 for SmolVLA with progress tokens. With π0.5 and progress tokens, the robot completed 18.</p>
+          <h3>What does it cost to look back?</h3>
+          <p>On the real pick-and-place task, our estimator looked back over 24 frames. The VLA had to read only a few extra tokens. On an RTX 4060, that added <strong>22.6 milliseconds</strong> per prediction, bringing the total from 149.4 to 172 milliseconds. ContextVLA took 245.2 milliseconds with eight frames.</p>
+          <p>Counting both the policy and the separately trained estimator, we used <a href="progress-token.pdf#page=5" target="_blank" rel="noopener">3.7% more GPU time</a> than SmolVLA alone for the same number of training samples. On this task, success rose from 0% to 60%.</p>
         </div>
       </section>
       <section id="examples">
         <div class="copy">
-          <h2>What if we change the number?</h2>
-          <p>One nice thing about putting progress in the prompt is that we can edit it while the robot is running. Every pick-and-place demonstration showed exactly three repetitions. By adjusting the number with a slider, we could get the same policy to do anywhere from one to six.</p>
-          <p>How far could we push this with the wok? Our 65 stirring demonstrations showed 10 to 15 turns each. With the slider, we could get the robot to stir <strong>40 to 50 times</strong> without retraining it.</p>
-          <p>Look at where the two lines below diverge, about ten seconds into the run. We held the input near 50% for about 23 seconds while the estimator approached 90%. The robot kept stirring. Only when we gradually brought the slider up to 100% did it lift the ladle.</p>
+          <h2>What happens if we hold progress at 50%?</h2>
+          <p>Our 65 stirring demonstrations showed 10 to 15 turns around the wok. By turn 16, the robot had already gone further than we’d ever shown it. Then it did 28 more.</p>
+          <p>What kept it going? We’d connected a slider to the number in the prompt. Ten seconds into the run, we set the slider near 50% and held it there for about 23 seconds. The robot’s own estimate climbed to nearly 90%, while the prompt still told the policy it was halfway through.</p>
+          <p>When we gradually raised the input to 100%, the robot lifted the ladle. It had stirred <strong>44 times</strong>. With the slider, we could extend stirring to 40–50 turns without retraining the policy.</p>
         </div>
         <figure class="medium steering">
           <a href="assets/steering.png" target="_blank" rel="noopener" aria-label="Open the progress steering chart at full resolution">
             <img src="assets/steering.png" width="2400" height="1164" loading="lazy" alt="The estimated progress climbs toward 100% while the operator holds the input near 50%. The stirring count increases from 16 to 44 during the intervention.">
           </a>
-          <figcaption><p><strong>Figure 3.</strong> The blue line tracks the robot’s estimate. The orange line shows what we supplied to the policy. The robot completed 44 turns in this run, nearly three times the longest demonstration.</p></figcaption>
+          <figcaption><p><strong>Figure 3.</strong> Follow the orange line to see what the policy read. While we held the input near 50%, the robot’s own estimate (blue) kept climbing. This run lasted 44 turns, nearly three times the longest demonstration.</p></figcaption>
         </figure>
         <div class="copy">
-          <h3>Can progress go backwards?</h3>
-          <p>If a robot drops a block it just picked up, it has more work left to do than it did a moment ago. How could it learn that from successful demonstrations?</p>
-          <p>ReWiND gives us a way to create these examples. We play part of a demonstration backwards, keeping each frame’s original progress label. As the video rewinds, the labels decrease. This teaches the estimator about lost progress without requiring us to collect examples of failures.</p>
-          <p>Look at the block swaps below. On successful runs, progress generally climbs steadily. When the robot struggles, the estimate often stalls or fluctuates. Some failed runs also get close to 100%, so a high estimate alone can’t tell us whether the robot succeeded.</p>
+          <p>We could shorten a task, too. Every pick-and-place demonstration showed exactly three repetitions. With the slider, we could get that policy to do anywhere from one to six.</p>
+          <h3>Can a robot tell when it’s lost ground?</h3>
+          <p>If a robot drops a block, time has moved forward and progress has gone backwards. How could we teach it to recognize a setback using only successful demonstrations?</p>
+          <p>With ReWiND, we play part of a demonstration backwards and keep each frame’s original progress label. As the video rewinds, the labels count down. That gives the estimator examples of what losing progress looks like.</p>
+          <p>Look at the block swaps below. On successful attempts, the estimate usually climbs steadily. When the robot struggles, it often stalls or swings up and down. Some failed attempts still approach 100%, so the estimate alone can’t certify success.</p>
         </div>
         <figure class="medium estimates">
           <a href="assets/estimated-progress.png" target="_blank" rel="noopener" aria-label="Open the four progress plots at full resolution">
@@ -393,11 +397,12 @@
               <svg y="762" width="940" height="60" viewBox="414 402 940 60"><use href="#plot-strip"/></svg>
             </svg>
           </a>
-          <figcaption><p><strong>Figure 4.</strong> Estimated progress for 20 trials of each real-world task. Each line follows one trial, in green for success and red for failure. We multiply the estimate by 100 and round it to get the number in the prompt.</p></figcaption>
+          <figcaption><p><strong>Figure 4.</strong> Each line follows the robot’s progress estimate through one trial. Green lines show successes and red lines show failures. We ran 20 trials on each of the four real-world tasks.</p></figcaption>
         </figure>
         <div class="copy">
-          <p>To see what the policy would do with a falling estimate, we interrupted a block swap. We pushed the bottom block out of reach just before the robot tried to pick it up. The gripper closed on empty space. Over the next ten seconds, estimated progress fell from about 85% to 65%.</p>
-          <p>When we pushed the block back within reach, the robot reopened its gripper, backed off, and grasped the block on its second try. It finished the swap. We’d never shown it how to recover from a missed grasp or programmed a rule telling it when to retry.</p>
+          <h3>A second chance at a missed grasp</h3>
+          <p>We interrupted a block swap just as the robot reached for the bottom block. We pushed it out of reach. The gripper closed on empty space.</p>
+          <p>Over the next ten seconds, the estimate fell from about <strong>85% to 65%</strong>. At that earlier stage in the demonstrations, the robot was still preparing to grasp the block. Once we slid the block back within reach, the robot opened its gripper, backed off, and tried again. This time it got the block and finished the swap.</p>
         </div>
         <figure class="recovery">
           <div class="sequence">
@@ -406,10 +411,10 @@
             <div><img src="assets/recovery-26.png" width="470" height="330" loading="lazy" alt="The gripper grasps the returned block."><p>Second grasp</p><small>35.5 s</small></div>
             <div><img src="assets/recovery-27.png" width="470" height="330" loading="lazy" alt="The two blocks are stacked in reverse order."><p>Swap complete</p><small>46.0 s</small></div>
           </div>
-          <figcaption><p><strong>Figure 5.</strong> A single trial with the ROBOTIS arm. We moved the block away and back. The policy chose when to try again.</p></figcaption>
+          <figcaption><p><strong>Figure 5.</strong> In this ROBOTIS trial, a person moved the block away and back. The policy chose when to retry. We gave it no recovery demonstrations, failure detector, or retry rule.</p></figcaption>
         </figure>
         <div class="copy">
-          <p>At the wok, we turned progress down ourselves. During the block swap, the estimator did it for us. In both cases, changing a few characters in the instruction brought the robot back to a behavior it had learned earlier in the task.</p>
+          <p>Back at the wok, we changed a number to ask for another stir. At the blocks, the robot updated that number on its own and tried the grasp again. What started as a way to tell two similar moments apart also gave us a way to steer what happens next.</p>
         </div>
       </section>
       <footer class="citation">
