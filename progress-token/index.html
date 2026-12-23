@@ -76,174 +76,213 @@
       <figure class="architecture">
         <div class="canvas">
           <picture id="still">
-            <source media="(max-width: 720px)" srcset="assets/pipeline-mobile.png">
-            <img src="assets/pipeline.png" loading="lazy" alt="The estimator reads the camera history and instruction. The VLA uses the current view, robot state, instruction, and progress token to decide whether to keep stirring or lift the ladle.">
+            <source media="screen and (max-width: 840px)" srcset="assets/pipeline-mobile.png" width="1480" height="2780">
+            <img src="assets/pipeline.png" width="3656" height="1388" loading="lazy" alt="The estimator reads the camera history and instruction. The policy reads the current view, robot state, and instruction with “Progress: 65” appended, then predicts an action chunk.">
           </picture>
-          <svg id="pipeline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 448" role="img" aria-labelledby="diagram-title diagram-desc">
-            <title id="diagram-title">Progress Token VLA in a stirring task</title>
-            <desc id="diagram-desc">The estimated progress rises from 0 to 100 as the robot stirs through twelve cycles. The VLA reads the progress token with the instruction, camera view and robot state. Loops around the action expert illustrate flow matching. At 100, the robot lifts the ladle.</desc>
+          <svg id="pipeline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1828 694" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Progress-Token VLA</title>
+            <desc id="diagram-desc">The progress estimator reads the observation history and task instruction. Its estimate becomes a number from 0 to 100 in the prompt. The policy uses this prompt, the current observation, and robot state to predict a chunk of actions. After execution the robot observes again. In this example it stirs twelve times, then lifts the ladle.</desc>
             <defs>
-              <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M0 0 9 5 0 10Z" fill="#373933"/>
+              <path id="head" d="M0 0 13 6.5 0 13Z"/>
+              <marker id="arrow" markerWidth="13" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+                <use href="#head" fill="#777"/>
               </marker>
-              <marker id="gold-arrow" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M0 0 10 5.5 0 11Z" fill="#bd8502"/>
+              <marker id="vision-arrow" markerWidth="13" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+                <use href="#head" fill="#699dbb"/>
               </marker>
-              <clipPath id="frame"><rect width="150" height="84" rx="7"/></clipPath>
-              <clipPath id="current"><rect width="104" height="64" rx="7"/></clipPath>
-              <clipPath id="execution"><rect width="245" height="109" rx="6"/></clipPath>
-              <clipPath id="progress-window"><rect x="-2" y="-2" width="2" height="52"/></clipPath>
+              <marker id="task-arrow" markerWidth="13" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+                <use href="#head" fill="#bd8979"/>
+              </marker>
+              <marker id="readout-arrow" markerWidth="13" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+                <use href="#head" fill="#aba4bc"/>
+              </marker>
+              <marker id="gold-arrow" markerWidth="13" markerHeight="13" refX="13" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+                <use href="#head" fill="#b38b25"/>
+              </marker>
+              <rect id="thumbnail" width="119" height="88" rx="12" class="photo-edge"/>
+              <g id="small-row">
+                <rect width="38" height="33" rx="12"/><rect x="50" width="38" height="33" rx="12"/>
+                <rect x="100" width="38" height="33" rx="12"/><rect x="150" width="38" height="33" rx="12"/>
+              </g>
+              <g id="policy-row">
+                <rect width="43" height="40" rx="12"/><rect x="55" width="43" height="40" rx="12"/>
+                <rect x="110" width="43" height="40" rx="12"/><rect x="165" width="43" height="40" rx="12"/>
+              </g>
+              <rect id="estimator-layer" width="577" height="76" rx="12"/>
+              <rect id="policy-layer" width="851" height="99" rx="12"/>
+              <rect id="action" width="31" height="66" rx="13"/>
+              <path id="progress-line" fill="none"/>
+              <clipPath id="progress-window"><rect x="-2" y="-3" width="2" height="54"/></clipPath>
               <linearGradient id="area" x2="0" y2="1">
-                <stop stop-color="#ecad17" stop-opacity=".44"/>
+                <stop stop-color="#ecad17" stop-opacity=".56"/>
                 <stop offset="1" stop-color="#ecad17" stop-opacity=".04"/>
               </linearGradient>
-              <rect id="embedding" width="34" height="20" rx="4"/>
-              <g id="six-tokens">
-                <use href="#embedding"/><use href="#embedding" x="40"/><use href="#embedding" x="80"/>
-                <use href="#embedding" x="120"/><use href="#embedding" x="160"/><use href="#embedding" x="200"/>
-              </g>
-              <g id="vla-row">
-                <use href="#six-tokens"/><use href="#six-tokens" x="240"/>
-                <use href="#embedding" x="480"/><use href="#embedding" x="520"/>
-              </g>
-              <g id="action-row">
-                <rect width="49" height="21" rx="4"/><rect x="61" width="49" height="21" rx="4"/>
-                <rect x="122" width="49" height="21" rx="4"/><rect x="183" width="49" height="21" rx="4"/>
-              </g>
             </defs>
-            <!-- All inputs feed the same model on both layouts. -->
-            <g class="routes wide">
-              <path d="M246 84H282"/>
-              <path d="M245 216H253Q266 216 266 203V116Q266 105 277 105H283"/>
-              <path d="M266 216V294Q266 305 277 305H281"/>
-              <path d="M256 347H281"/>
-              <path d="M553 84H601"/>
+
+            <!-- The instruction is shared. Only the estimator sees the history. -->
+            <g class="history" transform="translate(78 14)">
+              <rect class="cream" width="465" height="188" rx="12"/>
+              <text x="232" y="36">observation history</text>
+              <g transform="translate(35 57)">
+                <use href="#thumbnail"/><use href="#thumbnail" x="138"/><use href="#thumbnail" x="276"/>
+                <image href="assets/history-1.png" x="4" y="13" width="111" height="63"/>
+                <image href="assets/history-2.png" x="142" y="13" width="111" height="63"/>
+                <image href="assets/history-3.png" x="280" y="13" width="111" height="63"/>
+              </g>
+              <text x="232" y="173">o<tspan class="sub">0</tspan>, …, o<tspan class="sub">t</tspan>  (causal prefix)</text>
             </g>
-            <g class="routes narrow">
-              <path d="M132 142V169"/>
-              <path d="M290 85H281Q270 85 270 96V211Q270 222 259 222H256"/>
-              <path class="branch" d="M270 211V315"/>
-              <path d="M403 290V306Q403 318 391 318H272Q259 318 259 331V515Q259 527 247 527Q237 527 237 539V571"/>
-              <path d="M129 320V351"/>
-            </g>
-            <g class="history">
-              <text x="111" y="16" class="label">Observation history</text>
-              <g transform="translate(0 29)">
-                <image href="assets/history-1.png" width="150" height="84" clip-path="url(#frame)"/>
-                <g transform="translate(36 11)">
-                  <rect class="photo-edge" width="150" height="84" rx="7"/>
-                  <image href="assets/history-2.png" width="150" height="84" clip-path="url(#frame)"/>
-                </g>
-                <g transform="translate(72 22)">
-                  <rect class="photo-edge" width="150" height="84" rx="7"/>
-                  <image href="assets/history-3.png" width="150" height="84" clip-path="url(#frame)"/>
-                </g>
+            <g class="instruction" transform="translate(311 242)">
+              <text>task instruction</text>
+              <g class="wide">
+                <rect class="peach" x="-225" y="10" width="450" height="61" rx="12"/>
+                <text y="46" font-size="19">“Stir the egg fried rice, then lift.”</text>
+              </g>
+              <g class="narrow">
+                <rect class="peach" x="-100" y="19" width="200" height="133" rx="12"/>
+                <text y="56">“Stir the egg<tspan x="0" dy="35">fried rice,</tspan><tspan x="0" dy="35">then lift.”</tspan></text>
               </g>
             </g>
-            <g class="instruction">
-              <rect class="peach" width="222" height="66" rx="10"/>
-              <text x="111" y="27" class="prompt" textLength="198" lengthAdjust="spacingAndGlyphs">“Stir the egg fried rice,</text>
-              <text x="111" y="48" class="prompt" textLength="166" lengthAdjust="spacingAndGlyphs">then lift the ladle.”</text>
-            </g>
-            <g class="sensors">
-              <rect x="-10" y="-10" width="242" height="108" rx="13" fill="#eeece5" stroke="#d0cbbe"/>
-              <image href="assets/history-3.png" width="104" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#current)"/>
-              <text x="52" y="87" class="label" textLength="104" lengthAdjust="spacingAndGlyphs">Current view</text>
-              <g transform="translate(118 0)">
-                <rect width="104" height="64" rx="7" fill="#f4f5f6" stroke="#c7cacf"/>
-                <path d="M10 32H94 M28 10V54 M52 10V54 M76 10V54" stroke="#d7d9de"/>
-                <path d="M10 34Q17 16 25 29T40 28T55 38T72 33T94 28" fill="none" stroke="#4d5663" stroke-width="1.8"/>
-                <path d="M10 41Q20 51 28 38T48 28T69 32T85 40L94 38" fill="none" stroke="#8793a4" stroke-width="1.4"/>
-                <text x="52" y="87" class="label" textLength="96" lengthAdjust="spacingAndGlyphs">Robot state</text>
+            <g class="sensors" transform="translate(78 338)">
+              <rect class="cream" width="465" height="288" rx="12"/>
+              <text class="wide" x="232" y="28">current observation o<tspan class="sub">t</tspan></text>
+              <text class="narrow" x="100" y="31">current<tspan x="100" dy="27">observation o</tspan><tspan class="sub">t</tspan></text>
+              <g class="camera" transform="translate(74 40)">
+                <rect class="photo-edge" width="324" height="191" rx="16"/>
+                <image href="assets/history-3.png" x="13" y="11" width="298" height="169"/>
+              </g>
+              <g class="proprioception" transform="translate(233 259)">
+                <rect x="-149" y="-17" width="298" height="34" rx="12" fill="#eaeaea" stroke="#b8babe"/>
+                <text y="7">proprioception q<tspan class="sub">t</tspan></text>
               </g>
             </g>
-            <g class="estimator">
-              <rect class="lilac" x="6" width="246" height="140" rx="8"/>
-              <use href="#six-tokens" x="12" y="7" class="latent"/>
-              <g transform="translate(12 113)">
-                <g class="vision"><use href="#embedding"/><use href="#embedding" x="40"/><use href="#embedding" x="80"/><use href="#embedding" x="120"/></g>
-                <g class="language"><use href="#embedding" x="160"/><use href="#embedding" x="200"/></g>
+
+            <g class="estimator" transform="translate(608 16)">
+              <rect class="lilac" width="656" height="271" rx="12"/>
+              <g class="est-task" transform="translate(159 45)">
+                <text class="task-text">task instruction</text>
+                <use href="#small-row" class="peach" x="-94" y="17"/>
               </g>
-              <rect class="model-block" y="34" width="258" height="72"/>
-              <text class="box-title" x="129" y="65">Progress estimator</text>
-              <text class="detail" x="129" y="88">ReWiND / Robometer</text>
+              <g class="est-vision" transform="translate(478 45)">
+                <text class="vision-text">vision tokens</text>
+                <use href="#small-row" class="blue" x="-94" y="17"/>
+              </g>
+              <g transform="translate(24 103)" stroke="#aaa1bd">
+                <use href="#estimator-layer" x="17" y="17" fill="#d1cdde"/>
+                <use href="#estimator-layer" x="9" y="9" fill="#dedae9"/>
+                <use href="#estimator-layer" stroke-width="2.4" fill="#eae7f1"/>
+              </g>
+              <text class="box-title" x="313" y="138">PROGRESS ESTIMATOR</text>
+              <text x="313" y="169">ReWiND  /  Robometer</text>
+              <path class="route readout-route" d="M329 196V222"/>
+              <rect x="126" y="223" width="405" height="31" rx="13" class="yellow"/>
+              <text x="329" y="246">progress readout → p̂<tspan class="sub">t</tspan></text>
             </g>
-            <g class="token">
-              <rect width="230" height="146" rx="9" class="yellow"/>
-              <text class="label" x="115" y="26">Progress estimation</text>
-              <g transform="translate(20 38)">
-                <path d="M0 0H190 M0 24H190 M0 48H190" stroke="#d6bf7d" stroke-dasharray="3 3"/>
+
+            <!-- Format the transformed scalar as ordinary text in the task prompt. -->
+            <g class="token" transform="translate(1330 16)">
+              <rect width="484" height="271" rx="12" fill="#fff8e0" stroke="#dbb44e"/>
+              <text x="242" y="43" font-size="24">progress → prompt</text>
+              <rect x="27" y="77" width="76" height="77" rx="12" fill="white" stroke="#b7b7b7"/>
+              <text x="65" y="125" font-size="27">p̂<tspan class="sub">t</tspan></text>
+              <rect x="132" y="70" width="167" height="91" rx="12" fill="#fff0bb" stroke="#e0b436"/>
+              <text x="216" y="97" class="gold-text">transform ψ</text>
+              <g transform="translate(163 114) scale(.54 .68)">
+                <path d="M0 0V48H190" stroke="#c3a451" stroke-width="2" fill="none"/>
+                <use href="#progress-line" stroke="#e6ce82" stroke-width="4"/>
                 <g clip-path="url(#progress-window)">
                   <path id="progress-area" fill="url(#area)"/>
-                  <path id="progress-line" d="M0 48 14 46 23 42 34 41 46 36 55 35 70 29 83 28 94 25 111 21 126 18 138 14 150 11 168 9 190 0" stroke="#ad7600" stroke-width="2.3" stroke-linejoin="round" fill="none"/>
+                  <use href="#progress-line" stroke="#b38b25" stroke-width="5"/>
                 </g>
-                <circle cx="0" cy="48" r="4" fill="#ad7600"/>
+                <circle cx="0" cy="48" r="8" fill="#aa7500"/>
               </g>
-              <rect x="27" y="98" width="176" height="36" rx="5" class="number-token"/>
-              <text class="readout" x="115" y="122">Progress: 0</text>
+              <rect x="330" y="77" width="128" height="77" rx="12" fill="white" stroke="#e1b333"/>
+              <text x="394" y="110" font-size="24">ψ(p̂<tspan class="sub">t</tspan>)</text>
+              <text x="394" y="139" class="gold-text" id="decimal">0.65</text>
+              <text x="201" y="198" class="gold-text">Format as language 0–100</text>
+              <rect class="number-token" x="127" y="207" width="229" height="45" rx="12"/>
+              <text x="242" y="236">“<tspan class="readout">Progress: 65</tspan>”</text>
+              <path class="route gold" d="M103 115H131"/>
+              <path class="route gold" d="M299 115H329"/>
+              <path class="route gold" d="M394 154V229H357"/>
             </g>
-            <!-- The backbone and action expert share a continuous transformer block. -->
-            <g class="policy">
-              <g class="backbone">
-                <rect x="10" y="-38" width="575" height="156" rx="8" class="blue"/>
-                <g class="vision">
-                  <use href="#vla-row" x="20" y="90"/>
-                  <use class="wide" href="#vla-row" x="20" y="-29"/>
-                </g>
-                <g class="wide">
-                  <g class="state"><use href="#embedding" x="220" y="-29"/><use href="#embedding" x="260" y="-29"/></g>
-                  <g class="language">
-                    <use href="#embedding" x="300" y="-29"/><use href="#embedding" x="340" y="-29"/>
-                    <use href="#embedding" x="380" y="-29"/><use href="#embedding" x="420" y="-29"/>
-                  </g>
-                  <g class="number-token"><use href="#embedding" x="460" y="-29"/><use href="#embedding" x="500" y="-29"/><use href="#embedding" x="540" y="-29"/></g>
-                </g>
-                <rect class="model-block" width="596" height="80"/>
+
+            <g class="policy" transform="translate(608 338)">
+              <rect class="policy-panel" width="926" height="288" rx="12"/>
+              <g class="policy-vision" transform="translate(135 49)">
+                <text class="vision-text">vision<tspan class="wide"> tokens</tspan><tspan class="narrow" x="0" dy="25">tokens</tspan></text>
+                <use href="#policy-row" x="-104" y="19" class="blue"/>
               </g>
-              <g class="narrow" transform="translate(14 -29) scale(.85 1)">
-                <g class="number-token"><use href="#embedding"/><use href="#embedding" x="40"/><use href="#embedding" x="80"/></g>
-                <g class="language"><use href="#embedding" x="120"/><use href="#embedding" x="160"/></g>
-                <use class="state" href="#embedding" x="200"/>
-                <use class="vision" href="#embedding" x="240"/>
+              <g class="policy-state" transform="translate(344 49)">
+                <text fill="#717171">state</text>
+                <rect x="-59" y="19" width="118" height="40" rx="12" fill="#e6e9ec" stroke="#b6c1c8"/>
+                <text y="44" font-size="19">q<tspan class="sub">t</tspan></text>
               </g>
-              <g class="backbone-label">
-                <text class="box-title" y="36">VLA backbone</text>
-                <text class="detail" y="59">SmolVLA / π0.5</text>
+              <g class="policy-task" transform="translate(552 49)">
+                <text class="task-text">task<tspan class="wide"> instruction</tspan><tspan class="narrow" x="0" dy="25">instruction</tspan></text>
+                <use href="#policy-row" x="-104" y="19" class="peach"/>
               </g>
-              <g class="expert">
-                <rect class="loop-panel" x="3" y="-66" width="259" height="218" rx="13"/>
-                <rect class="green" x="9" y="-38" width="247" height="156" rx="8"/>
-                <g class="action-tokens">
-                  <use href="#action-row" x="17" y="-29"/>
-                  <use href="#action-row" x="17" y="89"/>
+              <g class="policy-progress" transform="translate(777 49)">
+                <text fill="#906b10">progress<tspan class="wide"> token</tspan><tspan class="narrow" x="0" dy="25">token</tspan></text>
+                <g class="progress-tokens" transform="translate(-83 13)" stroke-width="2.3">
+                  <rect width="166" height="51" rx="12" class="yellow"/>
+                  <rect x="6" y="6" width="43" height="40" rx="12" class="number-token"/>
+                  <rect x="61.5" y="6" width="43" height="40" rx="12" class="number-token"/>
+                  <rect x="117" y="6" width="43" height="40" rx="12" class="number-token"/>
                 </g>
-                <g id="flow" class="routes"></g>
-                <path class="model-block" d="M0 0H266V80H0" />
-                <rect class="expert-head" x="2" y="7" width="256" height="66"/>
-                <text class="box-title" x="130" y="36">Action expert</text>
-                <text class="detail" x="130" y="58">Flow matching</text>
-                <g class="routes">
-                  <path d="M42 -71V-93"/><path d="M103 -71V-93"/>
-                  <path d="M164 -71V-93"/><path d="M225 -71V-93"/>
-                </g>
-                <use href="#action-row" x="17" y="-122" class="action-tokens"/>
-                <text id="action-description" x="133" y="-137" class="label">Start stirring</text>
-                <image href="assets/stir-wok.jpg" x="0" y="0" transform="translate(11 -272)" width="245" height="109" preserveAspectRatio="xMidYMid slice" clip-path="url(#execution)"/>
+              </g>
+              <g class="backbone" transform="translate(29 121)" stroke="#82a7bc">
+                <use href="#policy-layer" x="17" y="17" fill="#c1d8e5"/>
+                <use href="#policy-layer" x="9" y="9" fill="#d3e6f0"/>
+                <use href="#policy-layer" stroke-width="2.4" fill="#e2f0f7"/>
+              </g>
+              <g class="policy-label" transform="translate(454 156)">
+                <text class="box-title">POLICY BACKBONE</text>
+                <text y="44">SmolVLA  /  π<tspan class="sub">0.5</tspan>  /  FastWAM  /  …</text>
+                <text y="111" font-size="21" fill="#717171">VLA backbone action generation</text>
               </g>
             </g>
-            <!-- Draw the last few pixels over the band, just above the middle input token. -->
-            <g class="routes wide">
-              <path class="gold" d="M723 166V187Q723 199 735 199H791Q803 199 803 211V253"/>
-              <text class="token-label" x="790" y="236" text-anchor="end">Progress token</text>
+            <g class="chunk" transform="translate(1584 387)">
+              <rect class="chunk-panel" width="230" height="239" rx="12"/>
+              <text class="chunk-label" x="115" y="39">action chunk</text>
+              <g class="actions" transform="translate(16 62)">
+                <use href="#action"/><use href="#action" x="42"/><use href="#action" x="84"/>
+                <use href="#action" x="126"/><use href="#action" x="168"/>
+              </g>
+              <text class="action-range" x="115" y="165">a<tspan class="sub">t</tspan>, …, a<tspan class="sub">t+H−1</tspan></text>
+              <text id="action-description" x="115" y="210">Stirring cycle 10</text>
             </g>
-            <g class="routes narrow">
-              <path class="gold" d="M126 506V513Q126 525 114 525H79.45Q67.45 525 67.45 537V583"/>
-              <text class="token-label" x="80" y="566" text-anchor="start">Progress token</text>
+
+            <!-- Color follows the source signal. Execution feeds both observation inputs. -->
+            <g class="wide">
+              <path class="route camera-route" d="M543 108H606"/>
+              <path class="route camera-route" d="M543 482H606"/>
+              <path class="route task-route" d="M536 282H577V165H606"/>
+              <path class="route task-route" d="M577 282V425H606"/>
+              <path class="route gold" d="M1140 254H1296V131H1356"/>
+              <path class="route gold" d="M1572 269V314H1385V368"/>
+              <path class="route" d="M1505 516H1560V354H1699V385"/>
+              <path class="feedback branch" d="M1699 626V667H1102 M771 667H14V296H42"/>
+              <path class="feedback" d="M42 296V108H77"/>
+              <path class="feedback" d="M42 296V482H77"/>
+              <text x="936" y="674" font-size="28">observe ← execute</text>
+            </g>
+            <g class="narrow">
+              <path class="route camera-route" d="M224 202V250"/>
+              <path class="route camera-route" d="M146 814V869"/>
+              <path class="route task-route" d="M629 202V226H540V250"/>
+              <path class="route task-route" d="M629 226H723V966H704"/>
+              <path class="route gold" d="M323 507V637"/>
+              <path class="route gold" d="M483 796V842H613V886"/>
+              <path class="route" d="M682 1070H723V1258H704"/>
+              <path class="feedback branch" d="M612 1320V1361H517 M231 1361H18V692"/>
+              <path class="feedback" d="M18 692H44"/>
+              <path class="feedback" d="M18 692V108H44"/>
+              <text x="374" y="1369" font-size="24">observe ← execute</text>
             </g>
           </svg>
         </div>
         <figcaption>
-          <p><strong>Figure 1.</strong> An illustration of Progress-Token VLA. Here the robot stirs 12 times and lifts the ladle as the estimate reaches 100.</p>
+          <p><strong>Figure 1.</strong> Progress-Token VLA, adapted from <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Figure 2 of the paper</a>. The robot stirs 12 times, then lifts the ladle when the prompt reads “Progress: 100”.</p>
           <button class="playback" type="button" hidden aria-controls="pipeline">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path class="pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>
@@ -277,8 +316,9 @@
           <h3>How does it work?</h3>
           <p>Suppose we’re 65% of the way through a demonstration. We add <mark>Progress: 65</mark> to the instruction. The VLA reads that text with the same tokenizer it uses to read “stir the egg fried rice.” We call this approach <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Progress-Token VLA</a>.</p>
           <p>Where does the 65 come from? During training, we know how long each expert demonstration lasted. For example, at step 130 of a 200-step demonstration, we’re 65% of the way through. If the task ends before the recording does, we can use the completion step as the endpoint and label the remaining frames 100%. Nobody has to mark where each stir begins or ends.</p>
-          <p>We fine-tune the VLA to predict the expert’s next movements from the image, robot state, and updated instruction. The architecture and training objective stay the same. In the animation above, the action expert uses flow matching to turn noise into a short sequence of movements called an <em>action chunk</em>.</p>
+          <p>We fine-tune the VLA to predict the expert’s next movements from the image, robot state, and updated instruction. The architecture and training objective stay the same. In SmolVLA and π0.5, the action expert uses flow matching to turn noise into a short sequence of movements called an <em>action chunk</em>.</p>
           <p>When the robot cooks on its own, we don’t know how long it’ll take. So we train a separate model, usually ReWiND, to estimate progress from the instruction and a sample of the camera frames the robot has seen so far. After each action chunk, we update the estimate and put the new number in the prompt.</p>
+          <p>The curve labeled ψ in the animation shows how we can change the number before the VLA reads it. In this example it rises slowly at first, then faster as the robot finishes. For the main results below, we simply multiply the estimate by 100 and round to the nearest integer.</p>
           <p>This division of labor is useful. The estimator can look all the way back to the start of the task, while the VLA still gets just the current view. We can even swap out the estimator or the VLA independently, as long as they agree on how to write and read the number.</p>
         </div>
       </section>

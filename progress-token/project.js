@@ -1,29 +1,19 @@
-// Each dashed return path represents repeated flow-matching updates. The model
-// block occludes the middle of each path, leaving the upper and lower bends visible.
-function drawFlow(group) {
-  const svg = (name, attributes) => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
-    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-    return node;
-  };
-  [42, 103, 164, 225].forEach((center, index) => {
-    const route = `M${center - 9} 0V-48a9 9 0 0 1 18 0V134a9 9 0 0 1 -18 0V85`;
-    const particle = svg('circle', { r: 3.5, fill: '#254f30' });
-    particle.append(svg('animateMotion', {
-      path: route, dur: '3.8s', begin: `-${.45 + index * .95}s`, repeatCount: 'indefinite'
-    }));
-    group.append(svg('path', { d: route }), particle);
-  });
-}
-
 function setupStirring(diagram) {
   const line = diagram.querySelector('#progress-line');
-  const length = line.getTotalLength();
   const reveal = diagram.querySelector('#progress-window rect');
   const dot = diagram.querySelector('.token circle');
   const readout = diagram.querySelector('.readout');
+  const decimal = diagram.querySelector('#decimal');
   const action = diagram.querySelector('#action-description');
-  diagram.querySelector('#progress-area').setAttribute('d', line.getAttribute('d') + 'V48H0Z');
+
+  // Figure 2 illustrates a normalized exponential ψ. Draw and sample the same curve.
+  const transform = p => Math.expm1(2 * p) / Math.expm1(2);
+  const points = Array.from({ length: 101 }, (_, i) =>
+    `${190 * i / 100} ${48 * (1 - transform(i / 100))}`
+  );
+  const curve = 'M' + points.join(' L');
+  line.setAttribute('d', curve);
+  diagram.querySelector('#progress-area').setAttribute('d', curve + 'V48H0Z');
 
   // This illustrative run lasts one second per turn, with a hold at each end.
   const cycles = 12;
@@ -35,13 +25,15 @@ function setupStirring(diagram) {
   function render(fraction) {
     if (fraction === previousFraction) return;
     previousFraction = fraction;
-    const { x, y } = line.getPointAtLength(fraction * length);
+    const progress = transform(fraction);
+    const x = 190 * fraction;
+    const y = 48 * (1 - progress);
     reveal.setAttribute('width', x + 2);
     dot.setAttribute('cx', x);
     dot.setAttribute('cy', y);
 
     // Read the estimate from the tip of the curve. Reserve 0 and 100 for the holds.
-    let value = Math.round(100 * (1 - y / 48));
+    let value = Math.round(100 * progress);
     let label;
     if (fraction === 0) label = 'Start stirring';
     else if (fraction === 1) label = 'Lift up the ladle';
@@ -50,7 +42,10 @@ function setupStirring(diagram) {
       label = 'Stirring cycle ' + Math.ceil(fraction * cycles);
     }
     const token = 'Progress: ' + value;
-    if (readout.textContent !== token) readout.textContent = token;
+    if (readout.textContent !== token) {
+      readout.textContent = token;
+      decimal.textContent = (value / 100).toFixed(2);
+    }
     if (action.textContent !== label) action.textContent = label;
   }
 
@@ -60,8 +55,8 @@ function setupStirring(diagram) {
     frame = requestAnimationFrame(tick);
   }
 
-  // Use a mid-stir view for the static figure and reduced-motion visitors.
-  render(.5);
+  // The static and reduced-motion views use the paper’s “Progress: 65”.
+  render(Math.log1p(.65 * Math.expm1(2)) / 2);
   return function setPlaying(playing) {
     cancelAnimationFrame(frame);
     if (playing) tick();
@@ -72,24 +67,27 @@ function setupFigure() {
   const diagram = document.querySelector('#pipeline');
   if (typeof diagram.pauseAnimations !== 'function') return;
   const toggle = document.querySelector('.playback');
-  const narrow = matchMedia('(max-width: 720px)');
+  const narrow = matchMedia(document.querySelector('#still source').media);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let stopped = reducedMotion.matches;
   let onScreen = true;
-  drawFlow(diagram.querySelector('#flow'));
+  const wideView = diagram.getAttribute('viewBox');
   diagram.classList.add('ready');
   diagram.setCurrentTime(0);
   const playStirring = setupStirring(diagram);
 
   function layout() {
-    diagram.setAttribute('viewBox', narrow.matches ? '0 0 530 784' : '0 0 1160 448');
+    diagram.setAttribute('viewBox', narrow.matches ? '0 0 740 1390' : wideView);
   }
 
   function updatePlayback() {
     const paused = stopped || !onScreen || document.hidden;
     diagram.classList.toggle('paused', paused);
     if (paused) diagram.pauseAnimations();
-    else diagram.unpauseAnimations();
+    else {
+      diagram.classList.add('played');
+      diagram.unpauseAnimations();
+    }
     playStirring(!paused);
     toggle.classList.toggle('stopped', stopped);
     toggle.querySelector('span').textContent = stopped ? 'Play animation' : 'Pause animation';
