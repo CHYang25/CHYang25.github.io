@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progress Token: Disambiguating Behaviors with Progress Estimation for VLA Policies</title>
+  <meta name="description" content="A single progress estimate helps a vision-language-action policy decide when to repeat an action, move on, or stop. A collaboration between Shennongshi and NTU Robot Learning Lab.">
+  <meta name="author" content="Chih-Han Yang, Huai-Chih Wang, Shih-Chuan Wang, Yao Su, Ju-Chun Ko, Shao-Hua Sun">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Progress Token: Disambiguating Behaviors with Progress Estimation for VLA Policies">
+  <meta property="og:description" content="How can a robot tell when to stop stirring if every turn looks the same?">
+  <meta property="og:url" content="https://chyang25.github.io/progress-token/">
+  <meta property="og:image" content="https://chyang25.github.io/progress-token/assets/stir-wok.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/shennongshi.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="project.js"></script>
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div class="partners">
+        <a href="https://shennongshi.ai/en/" class="sns" aria-label="Shennongshi">
+          <img src="assets/shennongshi.webp" width="44" height="44" alt="">
+          <span>SHEN NONG SHI</span>
+        </a>
+        <span class="separator"></span>
+        <a href="https://nturll.xyz/about" class="rll" aria-label="NTU Robot Learning Lab">
+          <img src="assets/ntu-rll.png" width="36" height="36" alt="NTU RLL">
+        </a>
+      </div>
+      <nav aria-label="Article navigation">
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#examples">Examples</a>
+        <a class="paper-link" href="progress-token.pdf" target="_blank" rel="noopener">Read paper
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <article>
+      <header class="intro">
+        <h1>Progress Token: <span>Disambiguating Behaviors</span> <span>with Progress Estimation</span> <span>for VLA Policies</span></h1>
+        <p class="takeaway">We trained a robot to stir rice 10 to 15 times, then got it to stir 44 times by changing one number.</p>
+        <p class="authors">
+          <span>Chih-Han Yang<sup>1,2</sup>,</span> <span>Huai-Chih Wang<sup>1,2</sup>,</span>
+          <span>Shih-Chuan Wang<sup>2</sup>,</span> <span>Yao Su<sup>2</sup>,</span>
+          <span>Ju-Chun Ko<sup>2</sup>,</span> <span>Shao-Hua Sun<sup>1</sup></span>
+        </p>
+        <p class="affiliations">
+          <span><sup>1</sup>Graduate Institute of Communication Engineering, National Taiwan University</span>
+          <span><sup>2</sup>Shennongshi AI</span>
+        </p>
+        <div class="resources" role="group" aria-label="Project resources" aria-describedby="resource-status">
+          <button type="button" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4zM12 2v5h4M7 10h6M7 13.5h4"/></svg>
+            arXiv
+          </button>
+          <button type="button" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6 1 10l4 4m10-8 4 4-4 4M12 3 8 17"/></svg>
+            Code
+          </button>
+          <button type="button" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="4" width="18" height="12" rx="3"/><path d="m8 7 5 3-5 3z" stroke="none" fill="currentColor"/></svg>
+            Video
+          </button>
+          <button type="button" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3Q4 3 4 6v1q0 3-3 3 3 0 3 3v1q0 3 3.5 3m5-14Q16 3 16 6v1q0 3 3 3-3 0-3 3v1q0 3-3.5 3"/></svg>
+            BibTeX
+          </button>
+          <span id="resource-status">Coming soon</span>
+        </div>
+      </header>
+      <figure class="architecture">
+        <div class="canvas">
+          <picture id="still">
+            <source media="(max-width: 720px)" srcset="assets/pipeline-mobile.png">
+            <img src="assets/pipeline.png" loading="lazy" alt="The estimator reads the camera history and instruction. The VLA uses the current view, robot state, instruction, and progress token to decide whether to keep stirring or lift the ladle.">
+          </picture>
+          <svg id="pipeline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 448" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Progress Token VLA in a stirring task</title>
+            <desc id="diagram-desc">The estimated progress rises from 0 to 100 as the robot stirs through twelve cycles. The VLA reads the progress token with the instruction, camera view and robot state. Loops around the action expert illustrate flow matching. At 100, the robot lifts the ladle.</desc>
+            <defs>
+              <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M0 0 9 5 0 10Z" fill="#373933"/>
+              </marker>
+              <marker id="gold-arrow" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M0 0 10 5.5 0 11Z" fill="#bd8502"/>
+              </marker>
+              <clipPath id="frame"><rect width="150" height="84" rx="7"/></clipPath>
+              <clipPath id="current"><rect width="104" height="64" rx="7"/></clipPath>
+              <clipPath id="execution"><rect width="245" height="109" rx="6"/></clipPath>
+              <clipPath id="progress-window"><rect x="-2" y="-2" width="2" height="52"/></clipPath>
+              <linearGradient id="area" x2="0" y2="1">
+                <stop stop-color="#ecad17" stop-opacity=".44"/>
+                <stop offset="1" stop-color="#ecad17" stop-opacity=".04"/>
+              </linearGradient>
+              <rect id="embedding" width="34" height="20" rx="4"/>
+              <g id="six-tokens">
+                <use href="#embedding"/><use href="#embedding" x="40"/><use href="#embedding" x="80"/>
+                <use href="#embedding" x="120"/><use href="#embedding" x="160"/><use href="#embedding" x="200"/>
+              </g>
+              <g id="vla-row">
+                <use href="#six-tokens"/><use href="#six-tokens" x="240"/>
+                <use href="#embedding" x="480"/><use href="#embedding" x="520"/>
+              </g>
+              <g id="action-row">
+                <rect width="49" height="21" rx="4"/><rect x="61" width="49" height="21" rx="4"/>
+                <rect x="122" width="49" height="21" rx="4"/><rect x="183" width="49" height="21" rx="4"/>
+              </g>
+            </defs>
+            <!-- All inputs feed the same model on both layouts. -->
+            <g class="routes wide">
+              <path d="M246 84H282"/>
+              <path d="M245 216H253Q266 216 266 203V116Q266 105 277 105H283"/>
+              <path d="M266 216V294Q266 305 277 305H281"/>
+              <path d="M256 347H281"/>
+              <path d="M553 84H601"/>
+            </g>
+            <g class="routes narrow">
+              <path d="M132 142V169"/>
+              <path d="M290 85H281Q270 85 270 96V211Q270 222 259 222H256"/>
+              <path class="branch" d="M270 211V315"/>
+              <path d="M403 290V306Q403 318 391 318H272Q259 318 259 331V515Q259 527 247 527Q237 527 237 539V571"/>
+              <path d="M129 320V351"/>
+            </g>
+            <g class="history">
+              <text x="111" y="16" class="label">Observation history</text>
+              <g transform="translate(0 29)">
+                <image href="assets/history-1.png" width="150" height="84" clip-path="url(#frame)"/>
+                <g transform="translate(36 11)">
+                  <rect class="photo-edge" width="150" height="84" rx="7"/>
+                  <image href="assets/history-2.png" width="150" height="84" clip-path="url(#frame)"/>
+                </g>
+                <g transform="translate(72 22)">
+                  <rect class="photo-edge" width="150" height="84" rx="7"/>
+                  <image href="assets/history-3.png" width="150" height="84" clip-path="url(#frame)"/>
+                </g>
+              </g>
+            </g>
+            <g class="instruction">
+              <rect class="peach" width="222" height="66" rx="10"/>
+              <text x="111" y="27" class="prompt" textLength="198" lengthAdjust="spacingAndGlyphs">“Stir the egg fried rice,</text>
+              <text x="111" y="48" class="prompt" textLength="166" lengthAdjust="spacingAndGlyphs">then lift the ladle.”</text>
+            </g>
+            <g class="sensors">
+              <rect x="-10" y="-10" width="242" height="108" rx="13" fill="#eeece5" stroke="#d0cbbe"/>
+              <image href="assets/history-3.png" width="104" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#current)"/>
+              <text x="52" y="87" class="label" textLength="104" lengthAdjust="spacingAndGlyphs">Current view</text>
+              <g transform="translate(118 0)">
+                <rect width="104" height="64" rx="7" fill="#f4f5f6" stroke="#c7cacf"/>
+                <path d="M10 32H94 M28 10V54 M52 10V54 M76 10V54" stroke="#d7d9de"/>
+                <path d="M10 34Q17 16 25 29T40 28T55 38T72 33T94 28" fill="none" stroke="#4d5663" stroke-width="1.8"/>
+                <path d="M10 41Q20 51 28 38T48 28T69 32T85 40L94 38" fill="none" stroke="#8793a4" stroke-width="1.4"/>
+                <text x="52" y="87" class="label" textLength="96" lengthAdjust="spacingAndGlyphs">Robot state</text>
+              </g>
+            </g>
+            <g class="estimator">
+              <rect class="lilac" x="6" width="246" height="140" rx="8"/>
+              <use href="#six-tokens" x="12" y="7" class="latent"/>
+              <g transform="translate(12 113)">
+                <g class="vision"><use href="#embedding"/><use href="#embedding" x="40"/><use href="#embedding" x="80"/><use href="#embedding" x="120"/></g>
+                <g class="language"><use href="#embedding" x="160"/><use href="#embedding" x="200"/></g>
+              </g>
+              <rect class="model-block" y="34" width="258" height="72"/>
+              <text class="box-title" x="129" y="65">Progress estimator</text>
+              <text class="detail" x="129" y="88">ReWiND / Robometer</text>
+            </g>
+            <g class="token">
+              <rect width="230" height="146" rx="9" class="yellow"/>
+              <text class="label" x="115" y="26">Progress estimation</text>
+              <g transform="translate(20 38)">
+                <path d="M0 0H190 M0 24H190 M0 48H190" stroke="#d6bf7d" stroke-dasharray="3 3"/>
+                <g clip-path="url(#progress-window)">
+                  <path id="progress-area" fill="url(#area)"/>
+                  <path id="progress-line" d="M0 48 14 46 23 42 34 41 46 36 55 35 70 29 83 28 94 25 111 21 126 18 138 14 150 11 168 9 190 0" stroke="#ad7600" stroke-width="2.3" stroke-linejoin="round" fill="none"/>
+                </g>
+                <circle cx="0" cy="48" r="4" fill="#ad7600"/>
+              </g>
+              <rect x="27" y="98" width="176" height="36" rx="5" class="number-token"/>
+              <text class="readout" x="115" y="122">Progress: 0</text>
+            </g>
+            <!-- The backbone and action expert share a continuous transformer block. -->
+            <g class="policy">
+              <g class="backbone">
+                <rect x="10" y="-38" width="575" height="156" rx="8" class="blue"/>
+                <g class="vision">
+                  <use href="#vla-row" x="20" y="90"/>
+                  <use class="wide" href="#vla-row" x="20" y="-29"/>
+                </g>
+                <g class="wide">
+                  <g class="state"><use href="#embedding" x="220" y="-29"/><use href="#embedding" x="260" y="-29"/></g>
+                  <g class="language">
+                    <use href="#embedding" x="300" y="-29"/><use href="#embedding" x="340" y="-29"/>
+                    <use href="#embedding" x="380" y="-29"/><use href="#embedding" x="420" y="-29"/>
+                  </g>
+                  <g class="number-token"><use href="#embedding" x="460" y="-29"/><use href="#embedding" x="500" y="-29"/><use href="#embedding" x="540" y="-29"/></g>
+                </g>
+                <rect class="model-block" width="596" height="80"/>
+              </g>
+              <g class="narrow" transform="translate(14 -29) scale(.85 1)">
+                <g class="number-token"><use href="#embedding"/><use href="#embedding" x="40"/><use href="#embedding" x="80"/></g>
+                <g class="language"><use href="#embedding" x="120"/><use href="#embedding" x="160"/></g>
+                <use class="state" href="#embedding" x="200"/>
+                <use class="vision" href="#embedding" x="240"/>
+              </g>
+              <g class="backbone-label">
+                <text class="box-title" y="36">VLA backbone</text>
+                <text class="detail" y="59">SmolVLA / π0.5</text>
+              </g>
+              <g class="expert">
+                <rect class="loop-panel" x="3" y="-66" width="259" height="218" rx="13"/>
+                <rect class="green" x="9" y="-38" width="247" height="156" rx="8"/>
+                <g class="action-tokens">
+                  <use href="#action-row" x="17" y="-29"/>
+                  <use href="#action-row" x="17" y="89"/>
+                </g>
+                <g id="flow" class="routes"></g>
+                <path class="model-block" d="M0 0H266V80H0" />
+                <rect class="expert-head" x="2" y="7" width="256" height="66"/>
+                <text class="box-title" x="130" y="36">Action expert</text>
+                <text class="detail" x="130" y="58">Flow matching</text>
+                <g class="routes">
+                  <path d="M42 -71V-93"/><path d="M103 -71V-93"/>
+                  <path d="M164 -71V-93"/><path d="M225 -71V-93"/>
+                </g>
+                <use href="#action-row" x="17" y="-122" class="action-tokens"/>
+                <text id="action-description" x="133" y="-137" class="label">Start stirring</text>
+                <image href="assets/stir-wok.jpg" x="0" y="0" transform="translate(11 -272)" width="245" height="109" preserveAspectRatio="xMidYMid slice" clip-path="url(#execution)"/>
+              </g>
+            </g>
+            <!-- Draw the last few pixels over the band, just above the middle input token. -->
+            <g class="routes wide">
+              <path class="gold" d="M723 166V187Q723 199 735 199H791Q803 199 803 211V253"/>
+              <text class="token-label" x="790" y="236" text-anchor="end">Progress token</text>
+            </g>
+            <g class="routes narrow">
+              <path class="gold" d="M126 506V513Q126 525 114 525H79.45Q67.45 525 67.45 537V583"/>
+              <text class="token-label" x="80" y="566" text-anchor="start">Progress token</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          <p><strong>Figure 1.</strong> An illustration of Progress-Token VLA. Here the robot stirs 12 times and lifts the ladle as the estimate reaches 100.</p>
+          <button class="playback" type="button" hidden aria-controls="pipeline">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path class="pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>
+              <path class="play" d="M3 1.5v13L14 8z"/>
+            </svg>
+            <span>Pause animation</span>
+          </button>
+        </figcaption>
+      </figure>
+      <section id="method">
+        <div class="copy">
+          <h2>When should the robot stop stirring?</h2>
+          <p>“Stir the egg fried rice, then lift the ladle.” That’s the instruction we gave our robot in both of the images below. In one, it’s just finished its first turn around the wok. In the other, it’s done stirring. Can you tell which is which?</p>
+        </div>
+        <figure class="comparison medium">
+          <div>
+            <img src="assets/history-2.png" width="398" height="224" loading="lazy" alt="The ladle in the wok early in the task.">
+            <p>Early in the task</p>
+            <strong>Continue stirring</strong>
+          </div>
+          <div>
+            <img src="assets/history-3.png" width="398" height="224" loading="lazy" alt="The ladle in almost the same position after the final turn.">
+            <p>After the final turn</p>
+            <strong>Lift the ladle</strong>
+          </div>
+        </figure>
+        <div class="copy">
+          <p>It would be a lot easier if you’d watched the robot cook. But many vision-language-action models (VLAs) choose their next movement based on the instruction, the current camera images, and the robot’s joint positions. Every time the ladle comes back around, all three look much the same.</p>
+          <p>We ran into this problem outside the kitchen, too. One of our robots has to open a drawer, look inside with its wrist camera, and close it. The drawer looks just as open before the inspection as it does afterwards. We call this <em>progress ambiguity</em>.</p>
+          <p>We could show the VLA earlier images, or break the task into steps and tell it which step to perform. We wondered how much of that history we could capture in a single number.</p>
+          <h3>How does it work?</h3>
+          <p>Suppose we’re 65% of the way through a demonstration. We add <mark>Progress: 65</mark> to the instruction. The VLA reads that text with the same tokenizer it uses to read “stir the egg fried rice.” We call this approach <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Progress-Token VLA</a>.</p>
+          <p>Where does the 65 come from? During training, we know how long each expert demonstration lasted. For example, at step 130 of a 200-step demonstration, we’re 65% of the way through. If the task ends before the recording does, we can use the completion step as the endpoint and label the remaining frames 100%. Nobody has to mark where each stir begins or ends.</p>
+          <p>We fine-tune the VLA to predict the expert’s next movements from the image, robot state, and updated instruction. The architecture and training objective stay the same. In the animation above, the action expert uses flow matching to turn noise into a short sequence of movements called an <em>action chunk</em>.</p>
+          <p>When the robot cooks on its own, we don’t know how long it’ll take. So we train a separate model, usually ReWiND, to estimate progress from the instruction and a sample of the camera frames the robot has seen so far. After each action chunk, we update the estimate and put the new number in the prompt.</p>
+          <p>This division of labor is useful. The estimator can look all the way back to the start of the task, while the VLA still gets just the current view. We can even swap out the estimator or the VLA independently, as long as they agree on how to write and read the number.</p>
+        </div>
+      </section>
+      <section id="results">
+        <div class="copy">
+          <h2>From picking up blocks to cooking rice</h2>
+          <p>We chose seven tasks where it’s easy to lose track of what’s already happened. In one, the robot picks up a red block and puts it back in exactly the same spot three times. In another, it pours oil in a circle around a wok. Even looking straight into the wok, it’s hard to see how much oil has gone in.</p>
+          <p>We tried three ways of giving SmolVLA more information. ContextVLA compresses earlier images and combines them with the current view. SeqVLA gets a prompt for each subtask and learns when to switch to the next one. Our method adds the progress estimate.</p>
+          <p>Across all seven tasks, progress tokens raised SmolVLA’s average success rate from <strong>2.9% to 64.4%</strong>. ContextVLA reached 15.4% and SeqVLA reached 27.7%. When we tried progress tokens with π0.5, the average went up to <strong>80.7%</strong>.</p>
+        </div>
+        <figure class="results-chart">
+          <div class="task-list" role="group" aria-label="Select a task to compare success rates" hidden>
+            <button type="button" aria-pressed="true">
+              <svg viewBox="0 0 48 48" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="14" height="14" rx="2"/><rect x="28" y="6" width="14" height="14" rx="2"/><rect x="6" y="28" width="14" height="14" rx="2"/><rect x="28" y="28" width="14" height="14" rx="2"/></svg>
+              <span>All tasks</span><small>Average</small>
+            </button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/check-drawer.png" alt=""><span>Check drawer</span><small>RoboTwin</small></button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/pick-place-repeat-sim.png" alt=""><span>Pick and place</span><small>RoboTwin</small></button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/swap-block-sim.png" alt=""><span>Swap blocks</span><small>RoboTwin</small></button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/pick-place-repeat.jpg" alt=""><span>Pick and place</span><small>ROBOTIS</small></button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/swap-block.jpg" alt=""><span>Swap blocks</span><small>ROBOTIS</small></button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/swirl-oil.jpg" alt=""><span>Swirl oil</span><small>UR10e</small></button>
+            <button type="button" aria-pressed="false"><img loading="lazy" src="assets/stir-wok.jpg" alt=""><span>Stir wok</span><small>UR10e</small></button>
+          </div>
+          <div class="medium chart-body" aria-live="polite" aria-atomic="true">
+            <p id="metric">Average success rate across all seven tasks</p>
+            <div class="score" style="--rate:2.9%"><span>SmolVLA</span><i></i><b>2.9%</b></div>
+            <div class="score" style="--rate:15.4%"><span>SmolVLA + ContextVLA</span><i></i><b>15.4%</b></div>
+            <div class="score" style="--rate:27.7%"><span>SmolVLA + SeqVLA</span><i></i><b>27.7%</b></div>
+            <div class="score ours" style="--rate:64.4%"><span>SmolVLA + Progress Token</span><i></i><b>64.4%</b></div>
+            <div class="score ours" style="--rate:80.7%"><span>π0.5 + Progress Token</span><i></i><b>80.7%</b></div>
+          </div>
+          <figcaption class="medium"><p><strong>Figure 2.</strong> We ran 50 trials per simulated task in RoboTwin and 20 per real-world task with a single ROBOTIS arm or two UR10e arms. Each task contributes equally to the average.</p></figcaption>
+        </figure>
+        <div class="copy">
+          <p>Take a look at the stirring task. With progress tokens, SmolVLA finished stirring and lifted the ladle in 16 of 20 trials. Without them, it succeeded once. Neither ContextVLA nor SeqVLA succeeded in any of the 20 trials.</p>
+          <p>On the real block swap, giving the robot explicit subtasks worked better. SeqVLA succeeded in 14 of 20 trials, compared with 10 for SmolVLA with progress tokens. With π0.5 and progress tokens, the robot completed 18 swaps.</p>
+          <h3>How much does it cost to look back?</h3>
+          <p>We <a href="progress-token.pdf#page=5" target="_blank" rel="noopener">timed each prediction</a> on the ROBOTIS pick-and-place task. Our estimator looked at 24 frames, but the VLA only had to read a few extra tokens. On an RTX 4060, a prediction took 172 milliseconds, up from 149.4 for SmolVLA alone. ContextVLA took 245.2 milliseconds with eight frames.</p>
+          <p>Training the estimator was relatively inexpensive, too. For the same number of training samples, the policy and estimator used a total of 12.11 H200 GPU-hours, 3.7% more than SmolVLA alone.</p>
+        </div>
+      </section>
+      <section id="examples">
+        <div class="copy">
+          <h2>What if we change the number?</h2>
+          <p>One nice thing about putting progress in the prompt is that we can edit it while the robot is running. Every pick-and-place demonstration showed exactly three repetitions. By adjusting the number with a slider, we could get the same policy to do anywhere from one to six.</p>
+          <p>How far could we push this with the wok? Our 65 stirring demonstrations showed 10 to 15 turns each. With the slider, we could get the robot to stir <strong>40 to 50 times</strong> without retraining it.</p>
+          <p>Look at where the two lines below diverge, about ten seconds into the run. We held the input near 50% for about 23 seconds while the estimator approached 90%. The robot kept stirring. Only when we gradually brought the slider up to 100% did it lift the ladle.</p>
+        </div>
+        <figure class="medium steering">
+          <a href="assets/steering.png" target="_blank" rel="noopener" aria-label="Open the progress steering chart at full resolution">
+            <img src="assets/steering.png" width="2400" height="1164" loading="lazy" alt="The estimated progress climbs toward 100% while the operator holds the input near 50%. The stirring count increases from 16 to 44 during the intervention.">
+          </a>
+          <figcaption><p><strong>Figure 3.</strong> The blue line tracks the robot’s estimate. The orange line shows what we supplied to the policy. The robot completed 44 turns in this run, nearly three times the longest demonstration.</p></figcaption>
+        </figure>
+        <div class="copy">
+          <h3>Can progress go backwards?</h3>
+          <p>If a robot drops a block it just picked up, it has more work left to do than it did a moment ago. How could it learn that from successful demonstrations?</p>
+          <p>ReWiND gives us a way to create these examples. We play part of a demonstration backwards, keeping each frame’s original progress label. As the video rewinds, the labels decrease. This teaches the estimator about lost progress without requiring us to collect examples of failures.</p>
+          <p>Look at the block swaps below. On successful runs, progress generally climbs steadily. When the robot struggles, the estimate often stalls or fluctuates. Some failed runs also get close to 100%, so a high estimate alone can’t tell us whether the robot succeeded.</p>
+        </div>
+        <figure class="medium estimates">
+          <a href="assets/estimated-progress.png" target="_blank" rel="noopener" aria-label="Open the four progress plots at full resolution">
+            <img src="assets/estimated-progress.png" width="1778" height="462" loading="lazy" alt="Estimated progress over time for pick-and-place, block swapping, pouring oil, and stirring. The largest fluctuations occur during failed block swaps.">
+            <!-- Reuse the plot panels, shared legend and axes from Figure 5 of the preprint. -->
+            <svg class="plot-grid" viewBox="0 0 940 822" aria-hidden="true">
+              <defs><image id="plot-strip" href="assets/estimated-progress.png" width="1778" height="462"/></defs>
+              <svg width="940" height="64" viewBox="414 0 940 64"><use href="#plot-strip"/></svg>
+              <svg y="70" width="940" height="340" viewBox="0 62 940 340"><use href="#plot-strip"/></svg>
+              <svg y="422" width="120" height="340" viewBox="0 62 120 340"><use href="#plot-strip"/></svg>
+              <svg x="120" y="422" width="820" height="340" viewBox="944 62 820 340"><use href="#plot-strip"/></svg>
+              <svg y="762" width="940" height="60" viewBox="414 402 940 60"><use href="#plot-strip"/></svg>
+            </svg>
+          </a>
+          <figcaption><p><strong>Figure 4.</strong> Estimated progress for 20 trials of each real-world task. Each line follows one trial, in green for success and red for failure. We multiply the estimate by 100 and round it to get the number in the prompt.</p></figcaption>
+        </figure>
+        <div class="copy">
+          <p>To see what the policy would do with a falling estimate, we interrupted a block swap. We pushed the bottom block out of reach just before the robot tried to pick it up. The gripper closed on empty space. Over the next ten seconds, estimated progress fell from about 85% to 65%.</p>
+          <p>When we pushed the block back within reach, the robot reopened its gripper, backed off, and grasped the block on its second try. It finished the swap. We’d never shown it how to recover from a missed grasp or programmed a rule telling it when to retry.</p>
+        </div>
+        <figure class="recovery">
+          <div class="sequence">
+            <div><img src="assets/recovery-23.png" width="470" height="330" loading="lazy" alt="The gripper closes beside the displaced red block."><p>Missed grasp</p><small>19.5 s</small></div>
+            <div><img src="assets/recovery-24.png" width="470" height="330" loading="lazy" alt="A person moves the red block back into reach."><p>Block returned</p><small>25.0 s</small></div>
+            <div><img src="assets/recovery-26.png" width="470" height="330" loading="lazy" alt="The gripper grasps the returned block."><p>Second grasp</p><small>35.5 s</small></div>
+            <div><img src="assets/recovery-27.png" width="470" height="330" loading="lazy" alt="The two blocks are stacked in reverse order."><p>Swap complete</p><small>46.0 s</small></div>
+          </div>
+          <figcaption><p><strong>Figure 5.</strong> A single trial with the ROBOTIS arm. We moved the block away and back. The policy chose when to try again.</p></figcaption>
+        </figure>
+        <div class="copy">
+          <p>At the wok, we turned progress down ourselves. During the block swap, the estimator did it for us. In both cases, changing a few characters in the instruction brought the robot back to a behavior it had learned earlier in the task.</p>
+        </div>
+      </section>
+      <footer class="citation">
+        <div>
+          <h2>Progress Token: Disambiguating Behaviors with Progress Estimation for VLA Policies</h2>
+          <p>Shennongshi and NTU Robot Learning Lab</p>
+        </div>
+        <a class="paper-link" href="progress-token.pdf" target="_blank" rel="noopener">Read paper
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg>
+        </a>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

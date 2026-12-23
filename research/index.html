@@ -22,7 +22,7 @@
 
   <link rel="stylesheet" href="/assets/css/styles.css" />
 </head>
-<body>
+<body class="research-page">
   <header class="nav" id="nav">
     <div class="nav__inner">
       <a href="/" class="nav__brand">Chih Han Yang</a>
@@ -51,11 +51,31 @@
       <div class="card-stack">
       <article class="card card--media">
         <figure class="card__figure">
-          <img src="/assets/img/lcil.png" alt="Overview of the language-critique imitation learning framework: an agent receives both a scalar score and structured natural-language critique describing and labeling its action." loading="lazy" />
+          <a href="/progress-token/assets/pipeline.png" target="_blank" rel="noopener" aria-label="View the Progress-Token VLA diagram at full resolution">
+            <img src="/progress-token/assets/pipeline.png" width="2320" height="898" alt="The progress estimator reads the observation history and instruction. The VLA backbone uses the resulting tokens to guide its action expert." />
+          </a>
+        </figure>
+        <div class="card__body">
+          <span class="badge">Preprint</span>
+          <h3 class="card__title">Progress Token: Disambiguating Behaviors with Progress Estimation for VLA Policies</h3>
+          <p class="card__authors"><strong>Chih-Han Yang</strong>, <span>Huai-Chih Wang</span>, <span>Shih-Chuan Wang</span>, <span>Yao Su</span>, <span>Ju-Chun Ko</span>, <span>Shao-Hua Sun</span></p>
+          <p class="card__abstract">Progress-Token VLA helps vision-language-action policies distinguish task stages that look alike but require different actions. A learned estimator tracks progress from the instruction and observation history. We append its prediction to the prompt as numerical tokens without changing the policy architecture. Across seven simulated and real-world manipulation tasks, average success rises from 2.9% to 64.4% with SmolVLA and reaches 80.7% with π0.5.</p>
+          <p class="card__links">
+            <a href="/progress-token/">Project Page</a>
+            <a href="/progress-token/progress-token.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
+          </p>
+        </div>
+      </article>
+      <article class="card card--media">
+        <figure class="card__figure">
+          <a href="/assets/img/lcil.png" target="_blank" rel="noopener" aria-label="View the language-critique diagram at full resolution">
+            <img src="/assets/img/lcil.png" width="1095" height="491" alt="Overview of the language-critique imitation learning framework: an agent receives both a scalar score and structured natural-language critique describing and labeling its action." loading="lazy" />
+          </a>
         </figure>
         <div class="card__body">
           <span class="badge">CoRL 2026 Workshops · LfC &amp; Oopsie</span>
           <h3 class="card__title">Language-Critique Imitation Learning from Suboptimal Demonstrations</h3>
+          <p class="card__authors"><strong>Chih-Han Yang</strong>, <span title="Equal contribution">Dai-Jie Wu*</span>, <span title="Equal contribution">Yun-Ping Huang*</span>, <span>Ping-Chun Hsieh</span>, <span>Kenneth Marino</span>, <span>Shao-Hua Sun</span></p>
           <p class="card__abstract">We propose a language-critique framework for imitation learning from suboptimal demonstrations that instead leverages natural language as a structured supervision signal, avoiding the collapse of expressive feedback into scalars.</p>
           <p class="card__links">
             <a href="/lcil/">Project Page</a>
@@ -68,12 +88,14 @@
       </article>
       <article class="card card--media">
         <figure class="card__figure">
-          <img src="/assets/img/hipo.png" alt="Overview of the Hierarchical Programmatic Option framework (HIPO): a high-level policy selects human-readable programmatic options that execute in the environment." loading="lazy" />
+          <a href="/assets/img/hipo.png" target="_blank" rel="noopener" aria-label="View the HIPO diagram at full resolution">
+            <img src="/assets/img/hipo.png" width="972" height="800" alt="Overview of the Hierarchical Programmatic Option framework (HIPO): a high-level policy selects human-readable programmatic options that execute in the environment." loading="lazy" />
+          </a>
         </figure>
         <div class="card__body">
           <span class="badge">NeurIPS 2024</span>
           <h3 class="card__title">Hierarchical Programmatic Option Framework</h3>
-          <p class="card__authors">Yu-An Lin*, Chen-Tao Lee*, <strong>Chih-Han Yang*</strong>, Guan-Ting Liu*, Shao-Hua Sun</p>
+          <p class="card__authors"><span>Yu-An Lin*</span>, <span>Chen-Tao Lee*</span>, <strong>Chih-Han Yang*</strong>, <span>Guan-Ting Liu*</span>, <span>Shao-Hua Sun</span></p>
           <p class="card__abstract">Deep reinforcement learning aims to learn deep neural network policies to solve large-scale decision-making problems. However, approximating policies using deep neural networks makes it difficult to interpret the learned decision-making process.</p>
           <p class="card__links">
             <a href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/e51ec47238fc3e82c269965c5533f9ef-Abstract-Conference.html" target="_blank" rel="noopener">Proceedings</a>
