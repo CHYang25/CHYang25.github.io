@@ -115,6 +115,159 @@ function setupFigure() {
   updatePlayback();
 }
 
+function playVideo(video, time) {
+  if (time !== undefined) video.currentTime = time;
+  video.play().catch(error => {
+    // A task change can interrupt an in-flight play request.
+    if (error.name !== 'AbortError') video.controls = true;
+  });
+}
+
+function selectClip(video, name, title) {
+  video.pause();
+  const player = video.parentElement;
+  player.querySelector('.transport').hidden = true;
+  player.hidden = !name;
+  if (!name) return;
+  video.poster = `videos/${name}.jpg`;
+  video.src = `videos/${name}.mp4`;
+  video.setAttribute('aria-label', title);
+  const start = player.querySelector('.start-video');
+  start.setAttribute('aria-label', 'Play ' + title);
+  start.hidden = false;
+  video.controls = false;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) playVideo(video);
+}
+
+function setupNarration(video, bar, captions) {
+  const sound = bar.querySelector('.audio-toggle');
+  sound.hidden = false;
+  const updateSound = () => {
+    sound.title = video.muted ? 'Unmute narration' : 'Mute narration';
+    sound.setAttribute('aria-label', sound.title);
+    sound.classList.toggle('silent', video.muted);
+  };
+  sound.addEventListener('click', () => { video.muted = !video.muted; });
+  video.addEventListener('volumechange', updateSound);
+  updateSound();
+
+  // Keep captions below the frame so they never cover the progress plots.
+  const toggle = bar.querySelector('.caption-toggle');
+  const strip = document.createElement('div');
+  strip.className = 'narration';
+  strip.hidden = true;
+  bar.before(strip);
+  const track = captions.track;
+  function showCue() {
+    strip.textContent = track.activeCues?.[0]?.text || '';
+  }
+  function display(enabled) {
+    const native = document.fullscreenElement === video;
+    track.mode = enabled ? (native ? 'showing' : 'hidden') : 'disabled';
+    toggle.setAttribute('aria-pressed', String(enabled));
+    strip.hidden = !enabled || native;
+    showCue();
+  }
+  track.addEventListener('cuechange', showCue);
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => display(track.mode === 'disabled'));
+  video.addEventListener('fullscreenchange', () => display(track.mode !== 'disabled'));
+  captions.addEventListener('error', () => {
+    display(false);
+    toggle.hidden = true;
+  });
+}
+
+function setupTransport(video, start) {
+  // Keep the graph and counters unobstructed when pausing on a particular frame.
+  const bar = document.querySelector('#media-controls').content.firstElementChild.cloneNode(true);
+  const toggle = bar.querySelector('.toggle-video');
+  const scrubber = bar.querySelector('input');
+  const time = bar.querySelector('.time');
+  const expand = bar.querySelector('.expand');
+  const format = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  video.parentElement.append(bar);
+  const captions = video.querySelector('track[kind="captions"]');
+  if (captions) setupNarration(video, bar, captions);
+
+  function updateTime() {
+    if (!Number.isFinite(video.duration)) return;
+    scrubber.max = video.duration;
+    scrubber.value = video.currentTime;
+    time.textContent = format(video.currentTime) + ' / ' + format(video.duration);
+    scrubber.setAttribute('aria-valuetext', time.textContent);
+  }
+  function togglePlayback() {
+    if (video.paused) playVideo(video);
+    else video.pause();
+  }
+
+  video.addEventListener('play', () => {
+    const moveFocus = start === document.activeElement;
+    start.hidden = true;
+    bar.hidden = false;
+    bar.querySelector('a').href = video.src;
+    toggle.setAttribute('aria-label', 'Pause');
+    if (moveFocus) toggle.focus({ preventScroll: true });
+  });
+  video.addEventListener('pause', () => toggle.setAttribute('aria-label', 'Play'));
+  video.addEventListener('loadedmetadata', updateTime);
+  video.addEventListener('timeupdate', updateTime);
+  video.addEventListener('click', () => { if (!video.controls) togglePlayback(); });
+  toggle.addEventListener('click', togglePlayback);
+  scrubber.addEventListener('input', () => { video.currentTime = scrubber.valueAsNumber; });
+
+  if (document.fullscreenEnabled) {
+    expand.addEventListener('click', () => video.requestFullscreen());
+    video.addEventListener('fullscreenchange', () => {
+      video.controls = document.fullscreenElement === video;
+    });
+  } else if (video.webkitEnterFullscreen) {
+    expand.addEventListener('click', () => video.webkitEnterFullscreen());
+  } else expand.hidden = true;
+}
+
+function setupVideos() {
+  const videos = document.querySelectorAll('.player video');
+  videos.forEach(video => {
+    const start = document.createElement('button');
+    start.type = 'button';
+    start.className = 'start-video';
+    start.setAttribute('aria-label', 'Play ' + video.getAttribute('aria-label'));
+    video.controls = false;
+    video.after(start);
+    setupTransport(video, start);
+    start.addEventListener('click', () => playVideo(video));
+    video.addEventListener('play', () => {
+      videos.forEach(other => { if (other !== video) other.pause(); });
+    });
+  });
+
+  document.querySelector('.watch').addEventListener('click', () => {
+    playVideo(document.querySelector('#video video'), 0);
+  });
+  document.querySelectorAll('.chapters, .sequence').forEach(group => {
+    const video = group.closest('figure').querySelector('video');
+    group.querySelectorAll('button').forEach(button => {
+      button.addEventListener('click', () => playVideo(video, Number(button.dataset.seek)));
+    });
+    group.hidden = false;
+  });
+  const steering = document.querySelector('.clip-switch');
+  const video = document.querySelector('#steering-video');
+  const note = document.querySelector('#steering-note');
+  const choices = steering.querySelectorAll('button');
+  note.textContent = steering.querySelector('[aria-pressed="true"]').dataset.note;
+  choices.forEach(button => {
+    button.addEventListener('click', () => {
+      choices.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      note.textContent = button.dataset.note;
+      selectClip(video, button.dataset.clip, button.getAttribute('aria-label'));
+    });
+  });
+  steering.hidden = false;
+}
+
 function setupResults() {
   // Table I, one row per task in display order, followed left to right by
   // SmolVLA, ContextVLA, SeqVLA, and Progress Token on SmolVLA and π0.5.
@@ -133,11 +286,13 @@ function setupResults() {
   const rows = document.querySelectorAll('.score');
   const metric = document.querySelector('#metric');
   const overview = metric.textContent;
+  const rollout = document.querySelector('#rollout');
   buttons.forEach((button, task) => {
     button.addEventListener('click', () => {
       buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       const name = button.querySelector('span').textContent;
       const platform = button.querySelector('small').textContent;
+      selectClip(rollout, button.dataset.clip, `${name} · ${platform} · SmolVLA with progress tokens`);
       metric.textContent = task ? `${name} · ${platform} · Success over ${task <= 3 ? 50 : 20} trials` : overview;
       rows.forEach((row, model) => {
         const value = rates[task][model].toFixed(1) + '%';
@@ -147,7 +302,9 @@ function setupResults() {
     });
   });
   tasks.hidden = false;
+  document.querySelector('.task-hint').hidden = false;
 }
 
+setupVideos();
 setupResults();
 setupFigure();

@@ -1,0 +1,246 @@
+WEBVTT
+
+00:00:00.390 --> 00:00:03.921
+A robot is stirring fried rice.
+When should it stop?
+
+00:00:04.140 --> 00:00:05.637
+Early or late in the task,
+
+00:00:05.682 --> 00:00:09.671
+the wok looks almost the same.
+The image alone can’t say.
+
+00:00:10.190 --> 00:00:14.758
+Or take a simpler job:
+lift a block and put it back, three times.
+
+00:00:15.140 --> 00:00:17.273
+After one lift, it should go again.
+
+00:00:17.318 --> 00:00:19.223
+After three, it should stop.
+
+00:00:19.690 --> 00:00:21.615
+Same view, different action.
+
+00:00:21.660 --> 00:00:23.763
+We call this progress ambiguity.
+
+00:00:24.240 --> 00:00:27.640
+Progress-Token VLA
+sums up the past as one number:
+
+00:00:27.685 --> 00:00:29.166
+task progress.
+
+00:00:30.540 --> 00:00:34.169
+The policy gets that number
+together with the current image,
+
+00:00:34.540 --> 00:00:38.244
+so it can tell what comes next.
+Here: lift again.
+
+00:00:40.090 --> 00:00:43.732
+An estimator reads
+the instruction and past frames.
+
+00:00:44.140 --> 00:00:48.000
+Its estimate becomes text,
+appended to the instruction.
+
+00:00:48.140 --> 00:00:51.891
+The policy takes the prompt,
+the image and the robot’s state,
+
+00:00:52.090 --> 00:00:55.662
+and predicts a chunk of actions.
+Then the loop repeats.
+
+00:00:56.240 --> 00:00:58.942
+Each training frame
+needs a progress label:
+
+00:00:58.987 --> 00:01:01.558
+we use its position in the demonstration.
+
+00:01:02.140 --> 00:01:05.738
+Here it reaches 1 at 90% of the episode.
+
+00:01:06.240 --> 00:01:11.139
+But demonstrations only move forward,
+and a real robot can lose ground.
+
+00:01:11.640 --> 00:01:15.150
+So we also play clips backward,
+and the label falls.
+
+00:01:16.240 --> 00:01:20.402
+That is the idea behind ReWiND,
+the estimator we use.
+
+00:01:21.190 --> 00:01:25.530
+Frozen encoders feed a transformer
+that outputs a single value.
+
+00:01:26.090 --> 00:01:31.563
+The token is plain text.
+0.65 becomes “Progress: 65”.
+
+00:01:31.690 --> 00:01:34.784
+The policy reads it
+with its own tokenizer.
+
+00:01:35.240 --> 00:01:39.151
+In fine-tuning,
+the token holds the demonstration’s label.
+
+00:01:39.440 --> 00:01:42.749
+The policy’s architecture
+and loss stay untouched.
+
+00:01:43.240 --> 00:01:48.033
+At test time, the estimator supplies
+the number from the frames so far.
+
+00:01:48.340 --> 00:01:52.349
+Watch it rise each time the block
+comes back to the same spot.
+
+00:01:52.640 --> 00:01:56.900
+After three lifts it reaches 100,
+and the arm retreats.
+
+00:01:57.240 --> 00:02:01.545
+We test seven tasks where similar
+views need different actions.
+
+00:02:01.740 --> 00:02:04.193
+Three are simulated: check a drawer,
+
+00:02:04.238 --> 00:02:07.247
+lift a block three times,
+and reverse a stack.
+
+00:02:07.840 --> 00:02:10.029
+Four more run on real robots.
+
+00:02:10.074 --> 00:02:14.000
+One arm lifts a block three times,
+and swaps two blocks.
+
+00:02:14.140 --> 00:02:17.170
+A two-armed cooking robot
+swirls oil into a wok,
+
+00:02:17.215 --> 00:02:19.060
+and stirs fried rice.
+
+00:02:20.240 --> 00:02:21.803
+Back to the fried rice.
+
+00:02:21.848 --> 00:02:24.860
+Demonstrations stir 10 to 15 times.
+
+00:02:25.740 --> 00:02:29.478
+With a progress token,
+the robot stops after 14.
+
+00:02:29.740 --> 00:02:32.726
+Without one,
+it keeps stirring and does not stop.
+
+00:02:33.040 --> 00:02:38.179
+On average,
+SmolVLA goes from 3 to 64% success.
+
+00:02:38.224 --> 00:02:41.768
+With π0.5, it reaches 81.
+
+00:02:42.240 --> 00:02:46.489
+The overhead is small:
+about 4% more training compute,
+
+00:02:46.534 --> 00:02:49.061
+and 23 milliseconds per prediction.
+
+00:02:50.140 --> 00:02:52.145
+The estimate is easy to read:
+
+00:02:52.190 --> 00:02:54.973
+successes climb, failures often stall.
+
+00:02:55.018 --> 00:02:59.784
+With the progress token, we also found
+two interesting test-time behaviors:
+
+00:02:59.829 --> 00:03:02.695
+progress steering,
+and autonomous recovery.
+
+00:03:02.740 --> 00:03:06.415
+For steering, a person overrides
+the progress with a slider,
+
+00:03:06.460 --> 00:03:08.595
+like the one on a YouTube video.
+
+00:03:08.640 --> 00:03:12.804
+And it actually steers the robot
+into behavior unseen in training:
+
+00:03:12.849 --> 00:03:15.079
+more lifts in pick-place-repeat,
+
+00:03:15.240 --> 00:03:17.654
+and more stirring cycles in stir-wok.
+
+00:03:18.490 --> 00:03:22.985
+Here we hold the input at 48%
+while the estimate climbs,
+
+00:03:23.040 --> 00:03:26.834
+and the robot stirs on,
+far past anything it was shown.
+
+00:03:27.340 --> 00:03:31.915
+When we raise the number,
+it lifts the ladle, after 44 stirs.
+
+00:03:32.240 --> 00:03:35.995
+To test recovery,
+we push the lower block away mid-swap.
+
+00:03:36.040 --> 00:03:39.488
+The gripper closes on nothing,
+and the estimate drops.
+
+00:03:39.740 --> 00:03:41.512
+We slide the block back.
+
+00:03:41.890 --> 00:03:43.143
+With progress lower,
+
+00:03:43.188 --> 00:03:47.055
+the policy reopens the gripper,
+backs away, and tries again.
+
+00:03:47.240 --> 00:03:50.843
+With no retry rule,
+it finishes the swap on its own.
+
+00:03:51.290 --> 00:03:53.331
+So one number in the prompt stands in
+
+00:03:53.376 --> 00:03:57.100
+for what a single frame can’t show:
+what came before.
+
+00:03:57.340 --> 00:04:02.001
+It tells the robot when to repeat,
+when to stop, and when to try again.
+
+00:04:05.440 --> 00:04:08.913
+The paper and more videos
+are on our project page.
