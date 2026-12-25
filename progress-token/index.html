@@ -73,7 +73,7 @@
         <p class="authors">
           <span>Chih-Han Yang<sup>1,2</sup>,</span> <span>Huai-Chih Wang<sup>1,2</sup>,</span>
           <span>Shih-Chuan Wang<sup>2</sup>,</span> <span>Yao Su<sup>2</sup>,</span>
-          <span>Ju-Chun Ko<sup>2</sup>,</span> <span>Shao-Hua Sun<sup>1</sup></span>
+          <span>Ju-Chun Ko<sup>2</sup>,</span> <span>Shao-Hua Sun<sup>1,2</sup></span>
         </p>
         <p class="affiliations">
           <span><sup>1</sup>Graduate Institute of Communication Engineering, National Taiwan University</span>
@@ -119,8 +119,8 @@
       <section id="introduction">
         <div class="copy">
           <h2>Introduction</h2>
-          <p>Many vision-language-action (VLA) policies predict an action chunk from the current camera images, robot state, and language instruction. Yet the same instruction and nearly identical observations can call for different actions.</p>
-          <p>Consider a robot stirring egg fried rice. Once the first stirring cycle is complete, the robot should start the next one. After the final cycle, the observation looks similar, but this time the robot should stop and lift the ladle. We call this <strong>progress ambiguity</strong>.</p>
+          <p>Many vision-language-action (VLA) policies predict actions from the current camera images, robot state, and instruction. Yet nearly identical observations can call for different actions.</p>
+          <p>Consider a robot stirring egg fried rice. After the first cycle, it should start the next one. After the final cycle, the view looks similar, but the robot should stop and lift the ladle. We call this <strong>progress ambiguity</strong>.</p>
         </div>
         <figure class="ambiguity medium" data-hold="1.5" data-action="2.7" data-fade="5.667">
           <div class="teaser" id="ambiguity">
@@ -169,7 +169,7 @@
             </div>
           </div>
           <figcaption>
-            <p><a href="progress-token.pdf#page=1" target="_blank" rel="noopener">Figure 1</a>. Progress ambiguity. Two moments from one <em>stir-wok</em> rollout share the same instruction and pause on nearly identical wok-camera views. The correct action depends on how much of the task the robot has completed.</p>
+            <p><a href="progress-token.pdf#page=1" target="_blank" rel="noopener">Figure 1</a>. Progress ambiguity. Two moments from one <em>stir-wok</em> rollout pause on nearly identical wok-camera views. The correct action depends on how much of the task is complete.</p>
             <button class="playback" type="button" hidden aria-controls="ambiguity">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path class="pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>
@@ -180,19 +180,19 @@
           </figcaption>
         </figure>
         <div class="copy">
-          <p>A single, interpretable progress estimate can summarize the relevant history. Together with the current observation and instruction, this scalar helps the policy decide whether to repeat, advance, or finish.</p>
+          <p>A single, interpretable progress estimate can summarize the relevant history. With this scalar, the policy can decide whether to repeat, advance, or finish.</p>
         </div>
       </section>
       <section id="related-work" class="copy">
         <h2>Related work</h2>
-        <p>Memory-based methods provide visual traces, compressed historical frames, or retrieved memories. Processing this additional context increases training and inference costs. Subtask-conditioned methods make the current stage explicit but require subtask annotations and a mechanism for deciding when to switch between stages.</p>
-        <p>Prior work also uses progress estimates as dense rewards for reinforcement learning. <a href="progress-token.pdf#page=2" target="_blank" rel="noopener">Progress-Token VLA</a> supplies estimated progress directly to the policy at each decision through its existing language interface.</p>
+        <p>Memory-based methods give the policy visual traces, compressed past frames, or retrieved memories, which raises training and inference costs. Subtask-conditioned methods make the current stage explicit but need subtask annotations and a mechanism for switching stages.</p>
+        <p>Prior work also uses progress estimates as dense rewards for reinforcement learning. <a href="progress-token.pdf#page=2" target="_blank" rel="noopener">Progress-Token VLA</a> supplies the estimate directly to the policy through its existing language interface.</p>
       </section>
       <section id="method">
         <div class="copy">
           <h2>Method</h2>
-          <p>We propose <strong>Progress-Token VLA</strong>. We predict how far the robot has progressed from its observation history and condition the policy directly on that estimate. Progress summarizes the past. The current images and robot state describe the present. Together, they help the policy predict the next actions.</p>
-          <p>Progress takes different forms across tasks, from the number of completed stirring cycles to the amount of oil poured. We estimate progress as a scalar between 0 and 1 given the instruction and observation history. We encode the estimate as numerical text and append it to the task instruction.</p>
+          <p><strong>Progress-Token VLA</strong> estimates how far the robot has progressed from its observation history and conditions the policy on that estimate. Progress summarizes the past, and the current images and robot state describe the present.</p>
+          <p>Progress takes different forms across tasks, from completed stirring cycles to the amount of oil poured. We estimate it as a scalar between 0 and 1, write it as numerical text, and append it to the task instruction.</p>
         </div>
         <figure class="architecture">
           <div class="canvas">
@@ -403,7 +403,7 @@
             </svg>
           </div>
           <figcaption>
-            <p><a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Figure 2</a>. Progress-Token VLA. The animation illustrates a normalized exponential mapping. The robot stirs for 12 cycles, then lifts the ladle as the prompt reaches <mark>Progress: 100</mark>.</p>
+            <p><a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Figure 2</a>. Progress-Token VLA, animated with a normalized exponential mapping. The robot stirs for 12 cycles, then lifts the ladle as the prompt reaches <mark>Progress: 100</mark>.</p>
             <button class="playback" type="button" hidden aria-controls="pipeline">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path class="pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>
@@ -415,31 +415,31 @@
         </figure>
         <div class="copy">
           <h3>Progress labeling and estimation</h3>
-          <p>We derive progress labels from normalized timesteps in expert demonstrations. For an episode with <var>T</var> steps, the label at timestep <var>t</var> is <span class="equation"><var>p</var><sub>t</sub> = min(<var>t</var> / (ρ<var>T</var>), 1)</span>. The fraction ρ specifies when the task is complete. With ρ = 0.9, the final 10% of frames receive label 1. These labels require no additional manual annotation.</p>
-          <p>At deployment, the eventual episode duration is unknown. We sample frames from the available history, including the current observation. Our primary estimator, <strong>ReWiND</strong>, uses frozen DINOv2 and language encoders to extract image and instruction features. A trainable cross-modal transformer combines the features, and a multilayer perceptron predicts scalar progress.</p>
-          <p>We train the estimator on the original demonstrations and on sequences that rewind part of a demonstration. Each rewound frame retains its original progress label. This exposes the estimator to decreasing progress without collecting additional failure episodes.</p>
+          <p>Progress labels come from normalized timesteps in expert demonstrations and need no manual annotation. For an episode with <var>T</var> steps, the label at timestep <var>t</var> is <span class="equation"><var>p</var><sub>t</sub> = min(<var>t</var> / (ρ<var>T</var>), 1)</span>. The fraction ρ sets when the task is complete. With ρ = 0.9, the final 10% of frames receive label 1.</p>
+          <p>At deployment, the episode duration is unknown. We sample frames from the history so far, including the current observation. Our primary estimator, <strong>ReWiND</strong>, extracts image and instruction features with frozen DINOv2 and language encoders. A trainable cross-modal transformer combines them, and an MLP predicts scalar progress.</p>
+          <p>We train the estimator on the original demonstrations and on sequences that rewind part of one. Rewound frames keep their original labels, so the estimator sees decreasing progress without additional failure episodes.</p>
           <h3>Progress token</h3>
-          <p>A transformation ψ maps the estimate to a value between 0 and 1. We multiply this value by 100, round it to the nearest integer, and format it as text. With the identity mapping described in <a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Section III-B</a>, an estimate of 0.65 becomes <mark>Progress: 65</mark>. The VLA’s existing tokenizer encodes this text immediately after the task instruction.</p>
+          <p>A transformation ψ maps the estimate to a value between 0 and 1, which we multiply by 100, round, and format as text. With the identity mapping (<a href="progress-token.pdf#page=3" target="_blank" rel="noopener">Section III-B</a>), an estimate of 0.65 becomes <mark>Progress: 65</mark>. The VLA’s own tokenizer encodes this text right after the task instruction.</p>
           <h3>Progress-token VLA conditioning</h3>
-          <p>During fine-tuning, we use the demonstration progress label. The policy learns to predict the demonstrated action chunk from the augmented instruction, current images, and proprioceptive state. We train the estimator and VLA independently. The same text interface supports backbones such as SmolVLA, π0.5, and FastWAM. Each retains its architecture and training objective.</p>
-          <p>At inference, estimated progress replaces the training label. After executing the action chunk, we update the observation history, estimate progress again, and generate the next chunk.</p>
+          <p>During fine-tuning, we use the demonstration progress label. The policy learns to predict the action chunk from the augmented instruction, current images, and proprioceptive state. We train the estimator and VLA independently. The same text interface works for SmolVLA, π0.5, and FastWAM, which keep their architecture and training objective.</p>
+          <p>At inference, estimated progress replaces the label. After each action chunk, we update the observation history, re-estimate progress, and generate the next chunk.</p>
         </div>
       </section>
       <section id="results">
         <div class="copy">
           <h2>Experiments</h2>
           <h3>Experimental setup</h3>
-          <p>We evaluate Progress-Token VLA on seven tasks requiring repetition counting, quantity tracking, or stage recognition. We use SmolVLA and π0.5 to test whether progress conditioning transfers across backbones.</p>
-          <p><strong>Simulation tasks.</strong> In RoboTwin, two AgileX PiPER arms perform <em>check-drawer</em>, <em>pick-place-repeat</em>, and <em>swap-block</em>. The robot inspects a drawer before closing it, returns a red block to the same spot three times, or reverses the order of two stacked red blocks. We train on 50 demonstrations per task.</p>
-          <p><strong>Single-arm real-world tasks.</strong> We replicate <em>pick-place-repeat</em> and <em>swap-block</em> on a single ROBOTIS arm with 30 demonstrations per task.</p>
-          <p><strong>Bimanual real-world cooking tasks.</strong> In <em>swirl-oil</em>, the robot pours oil into the wok along a circular trajectory and returns the bottle. In <em>stir-wok</em>, it stirs egg fried rice and lifts the ladle. We use a pair of UR10e arms and train on 20 and 65 demonstrations, respectively.</p>
+          <p>We evaluate on seven tasks that require repetition counting, quantity tracking, or stage recognition. We use SmolVLA and π0.5 to test transfer across backbones.</p>
+          <p><strong>Simulation tasks.</strong> In RoboTwin, two AgileX PiPER arms inspect a drawer before closing it (<em>check-drawer</em>), return a red block to the same spot three times (<em>pick-place-repeat</em>), or reverse the order of two stacked red blocks (<em>swap-block</em>). We train on 50 demonstrations per task.</p>
+          <p><strong>Single-arm real-world tasks.</strong> We replicate <em>pick-place-repeat</em> and <em>swap-block</em> on a ROBOTIS arm with 30 demonstrations per task.</p>
+          <p><strong>Bimanual real-world cooking tasks.</strong> Two UR10e arms pour oil into the wok in a circle and return the bottle (<em>swirl-oil</em>), or stir egg fried rice and lift the ladle (<em>stir-wok</em>). We train on 20 and 65 demonstrations, respectively.</p>
           <h3>Baselines</h3>
-          <p>We compare three methods with a SmolVLA backbone. <strong>Vanilla</strong> uses standard fine-tuning. <strong>ContextVLA</strong> compresses historical frames and combines them with current observations. <strong>SeqVLA</strong> uses subtask prompts and a completion head to trigger transitions between subtasks.</p>
+          <p>We compare three methods with a SmolVLA backbone. <strong>Vanilla</strong> uses standard fine-tuning. <strong>ContextVLA</strong> combines compressed past frames with current observations. <strong>SeqVLA</strong> uses subtask prompts and a completion head that triggers subtask transitions.</p>
           <h3>Results</h3>
-          <p>Progress conditioning raises SmolVLA’s average success rate <strong>from 2.9% to 64.4%</strong>, outperforming SeqVLA (27.7%) and ContextVLA (15.4%). With π0.5, Progress-Token VLA achieves <strong>80.7%</strong> average success, including 100% on <em>swirl-oil</em>.</p>
+          <p>Progress conditioning raises SmolVLA’s average success rate <strong>from 2.9% to 64.4%</strong>, outperforming SeqVLA (27.7%) and ContextVLA (15.4%). With π0.5, it reaches <strong>80.7%</strong>, including 100% on <em>swirl-oil</em>.</p>
         </div>
         <figure class="results-chart">
-          <p class="task-hint" hidden>Select a task to compare success rates and watch SmolVLA attempt it without and with progress tokens.</p>
+          <p class="task-hint" hidden>Select a task to compare success rates and watch SmolVLA without and with progress tokens.</p>
           <div class="task-list" role="group" aria-label="Rollouts and success rates" hidden>
             <button type="button" aria-pressed="true">
               <svg viewBox="0 0 48 48" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="14" height="14" rx="2"/><rect x="28" y="6" width="14" height="14" rx="2"/><rect x="6" y="28" width="14" height="14" rx="2"/><rect x="28" y="28" width="14" height="14" rx="2"/></svg>
@@ -466,13 +466,13 @@
               <div class="score ours" style="--rate:80.7%"><span>π0.5 + Progress Token</span><i></i><b>80.7%</b></div>
             </div>
           </div>
-          <figcaption class="medium"><p><a href="progress-token.pdf#page=4" target="_blank" rel="noopener">Table I</a>. Success rates over 50 rollouts per RoboTwin task and 20 per real-world task. We average the seven task success rates with equal weight.</p></figcaption>
+          <figcaption class="medium"><p><a href="progress-token.pdf#page=4" target="_blank" rel="noopener">Table I</a>. Success rates over 50 rollouts per RoboTwin task and 20 per real-world task. The average weights the seven tasks equally.</p></figcaption>
         </figure>
         <div class="copy">
-          <p>The largest gains occur on repetitive tasks. With SmolVLA, success reaches 68% on RoboTwin <em>pick-place-repeat</em> and 80% on <em>stir-wok</em>. The three baselines achieve at most 10% on either task. On ROBOTIS <em>swap-block</em>, SeqVLA achieves 70%, compared with 50% for SmolVLA with progress tokens and 90% for π0.5 with progress tokens.</p>
-          <p>On ROBOTIS <em>pick-place-repeat</em>, training the estimator and policy takes 12.11 sample-normalized H200 GPU-hours, 3.7% more than vanilla SmolVLA. Our 24-frame estimator adds 22.6 ms per inference on an RTX 4060. End-to-end latency is 172.0 ms, compared with 245.2 ms for ContextVLA with eight frames (<a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Table II</a>).</p>
+          <p>The largest gains occur on repetitive tasks. With SmolVLA, success reaches 68% on RoboTwin <em>pick-place-repeat</em> and 80% on <em>stir-wok</em>, where the baselines achieve at most 10%. On ROBOTIS <em>swap-block</em>, SeqVLA achieves 70%, compared with 50% and 90% for progress tokens on SmolVLA and π0.5.</p>
+          <p>On ROBOTIS <em>pick-place-repeat</em>, training the estimator and policy takes 12.11 sample-normalized H200 GPU-hours, 3.7% more than vanilla SmolVLA. Our 24-frame estimator adds 22.6 ms per inference on an RTX 4060. End-to-end latency is 172.0 ms, compared with 245.2 ms for eight-frame ContextVLA (<a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Table II</a>).</p>
           <h3>Estimated progress</h3>
-          <p>Estimated progress generally rises steadily toward completion in successful rollouts. In failed rollouts, it often plateaus, fluctuates, or rises more slowly. Some failed block swaps also approach 100%, so a high estimate alone cannot establish success.</p>
+          <p>Estimated progress generally rises steadily in successful rollouts. In failed ones, it often plateaus, fluctuates, or rises more slowly. Some failed block swaps still approach 100%, so a high estimate alone cannot establish success.</p>
         </div>
         <figure class="medium estimates">
           <a href="assets/estimated-progress.png" target="_blank" rel="noopener" aria-label="Open the four progress plots at full resolution">
@@ -487,12 +487,12 @@
               <svg y="762" width="940" height="60" viewBox="414 402 940 60"><use href="#plot-strip"/></svg>
             </svg>
           </a>
-          <figcaption><p><a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Figure 5</a>. Estimated progress over 20 rollouts per real-world task. Green curves indicate successful rollouts and red curves indicate failures.</p></figcaption>
+          <figcaption><p><a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Figure 5</a>. Estimated progress over 20 rollouts per real-world task. Green curves are successes and red curves are failures.</p></figcaption>
         </figure>
         <div class="copy" id="examples">
           <h3>Test-time progress steering</h3>
-          <p>At test time, an operator can override the estimated progress supplied to the policy with a slider. In <em>pick-place-repeat</em>, we train SmolVLA exclusively on three-cycle demonstrations. Steering elicits <strong>one to six cycles</strong> on the ROBOTIS arm. The three-lift rollout below shows the policy operating without intervention.</p>
-          <p>In <em>stir-wok</em>, steering extends stirring from <strong>10–15 demonstrated cycles to 40–50 cycles</strong> without retraining. In the 44-cycle rollout, the operator holds the input to π0.5 at 48% while the estimate rises above 90%.</p>
+          <p>At test time, an operator can override the progress supplied to the policy with a slider. In <em>pick-place-repeat</em>, SmolVLA sees only three-cycle demonstrations, yet steering elicits <strong>one to six cycles</strong> on the ROBOTIS arm. The three-lift rollout below runs without intervention.</p>
+          <p>In <em>stir-wok</em>, steering extends stirring from <strong>10–15 demonstrated cycles to 40–50</strong> without retraining. In the 44-cycle rollout, the operator holds the input to π0.5 at 48% while the estimate rises above 90%.</p>
         </div>
         <figure class="medium steering">
           <div class="clip-switch" role="group" aria-label="Choose a test-time progress rollout" hidden>
@@ -518,7 +518,7 @@
           </div>
           <figcaption>
             <p id="steering-note" aria-live="polite"></p>
-            <p>Blue shows estimated progress and orange shows the policy input. Shading marks manual steering. The lift videos play at 2× and the stirring video at 1.5×. <a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Figure 6</a> shows the <a href="assets/steering.png" target="_blank" rel="noopener">full 44-cycle stirring trace</a>.</p>
+            <p>Blue is the estimated progress, orange is the policy input, and shading marks manual steering. The lift videos play at 2× and the stirring video at 1.5×.<a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Figure 6</a> shows the <a href="assets/steering.png" target="_blank" rel="noopener">full 44-cycle stirring trace</a>.</p>
             <noscript>
               <a href="videos/steer-one.mp4">1 lift</a> · <a href="videos/steer-two.mp4">2 lifts</a> ·
               <a href="videos/steer-three.mp4">3 lifts (reference)</a> · <a href="videos/steer-four.mp4">4 lifts</a> ·
@@ -528,7 +528,7 @@
         </figure>
         <div class="copy">
           <h3>Autonomous recovery</h3>
-          <p>In <em>swap-block</em>, a person pushes the bottom block out of reach. The robot misses its grasp, and estimated progress falls from about <strong>85% to 65%</strong> over ten seconds. Once the person returns the block within reach, the policy resumes the behavior learned at the lower progress value.</p>
+          <p>In <em>swap-block</em>, a person pushes the bottom block out of reach. The robot misses its grasp, and estimated progress falls from about <strong>85% to 65%</strong> over ten seconds. Once the block is back within reach, the policy resumes the behavior learned at the lower progress value.</p>
           <p>The robot reopens its gripper, backs off, grasps the block, and completes the swap without recovery demonstrations, a failure detector, or explicit retry logic.</p>
         </div>
         <figure class="recovery medium">
@@ -543,12 +543,12 @@
             <button type="button" data-seek="17.75" aria-label="Jump to second grasp at 35.5 seconds of the trial"><img src="assets/recovery-26.png" width="470" height="330" loading="lazy" alt=""><span>Second grasp</span><small>35.5 s</small></button>
             <button type="button" data-seek="23.0" aria-label="Jump to swap complete at 46.0 seconds of the trial"><img src="assets/recovery-27.png" width="470" height="330" loading="lazy" alt=""><span>Swap complete</span><small>46.0 s</small></button>
           </div>
-          <figcaption><p><a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Figure 7</a>. Autonomous recovery on the ROBOTIS arm. The video plays at twice the recorded speed. Select a frame to jump to that moment in the original trial.</p></figcaption>
+          <figcaption><p><a href="progress-token.pdf#page=5" target="_blank" rel="noopener">Figure 7</a>. Autonomous recovery on the ROBOTIS arm, played at 2×. Select a frame to jump to that moment in the trial.</p></figcaption>
         </figure>
       </section>
       <section class="copy" id="conclusion">
         <h2>Conclusion</h2>
-        <p>Progress-Token VLA conditions policies on estimated progress by appending numerical text to the instruction. This interface resolves progress ambiguity without architectural changes, subtask annotations, or switching logic. It also lets users steer behavior beyond the demonstrations and allows the policy to respond when estimated progress falls after a setback.</p>
+        <p>Progress-Token VLA conditions policies on estimated progress by appending numerical text to the instruction. This resolves progress ambiguity without architectural changes, subtask annotations, or switching logic. It also lets users steer behavior beyond the demonstrations and lets the policy respond when estimated progress falls after a setback.</p>
       </section>
       <footer class="citation">
         <div>
