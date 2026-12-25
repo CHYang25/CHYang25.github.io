@@ -1,3 +1,83 @@
+function setupTeaser() {
+  // Figure 1 plays two clips of one rollout on a shared clock. They stir alike, hold on
+  // matched frames, then diverge. The diagram around them follows the early clip's time.
+  const figure = document.querySelector('.ambiguity');
+  const [early, final] = figure.querySelectorAll('video');
+  const now = figure.querySelector('.now');
+  const toggle = figure.querySelector('.playback');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const hold = Number(figure.dataset.hold);
+  const action = Number(figure.dataset.action);
+  const fade = Number(figure.dataset.fade);
+  let stopped = reducedMotion.matches;
+  let onScreen = false;
+  let frame;
+
+  function follow() {
+    const time = early.currentTime;
+    const length = early.duration;
+    if (Number.isFinite(length) && final.readyState > 1 && !final.seeking) {
+      // Compare around the loop point so a clip that has just restarted is not pulled back.
+      // Seek only when the clips are far apart. Otherwise ease the second clip back in step.
+      const drift = ((final.currentTime - time + length * 1.5) % length) - length / 2;
+      if (Math.abs(drift) > .25) final.currentTime = time;
+      else final.playbackRate = Math.abs(drift) < .03 ? 1 : drift > 0 ? .9 : 1.1;
+    }
+    const phase = time < hold ? 'observe' : time < action ? 'hold' : time < fade ? 'action' : 'fade';
+    if (figure.dataset.phase !== phase) figure.dataset.phase = phase;
+    // The markers on the time axis travel one chip before the hold and one chip after it.
+    const offset = time < hold ? time / hold - 1 : Math.min(1, Math.max(0, (time - action) / (fade - action)));
+    now.style.transform = `translateX(${(offset * 10).toFixed(2)}%)`;
+    frame = requestAnimationFrame(follow);
+  }
+
+  function showStill() {
+    // The paused figure is the paper’s: both frames matched and both actions shown.
+    delete figure.dataset.phase;
+    now.style.transform = '';
+    [early, final].forEach(video => { if (video.readyState) video.currentTime = hold + .1; });
+  }
+
+  function update() {
+    const playing = !stopped && onScreen && !document.hidden;
+    cancelAnimationFrame(frame);
+    figure.classList.toggle('playing', playing);
+    if (playing) {
+      Promise.all([early.play(), final.play()]).catch(error => {
+        // A pause can interrupt an in-flight play request. Anything else means autoplay is refused.
+        if (error.name === 'AbortError') return;
+        stopped = true;
+        update();
+      });
+      follow();
+    } else {
+      early.pause();
+      final.pause();
+      if (stopped) showStill();
+    }
+    toggle.classList.toggle('stopped', stopped);
+    toggle.querySelector('span').textContent = stopped ? 'Play animation' : 'Pause animation';
+  }
+
+  reducedMotion.addEventListener('change', () => {
+    stopped = reducedMotion.matches;
+    update();
+  });
+  toggle.addEventListener('click', () => {
+    stopped = !stopped;
+    update();
+  });
+  document.addEventListener('visibilitychange', update);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      update();
+    }, { threshold: .2 }).observe(figure.querySelector('.moments'));
+  } else onScreen = true;
+  toggle.hidden = false;
+  update();
+}
+
 function setupStirring(diagram) {
   const line = diagram.querySelector('#progress-line');
   const reveal = diagram.querySelector('#progress-window rect');
@@ -66,7 +146,7 @@ function setupStirring(diagram) {
 function setupFigure() {
   const diagram = document.querySelector('#pipeline');
   if (typeof diagram.pauseAnimations !== 'function') return;
-  const toggle = document.querySelector('.playback');
+  const toggle = document.querySelector('.architecture .playback');
   const narrow = matchMedia(document.querySelector('#still source').media);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let stopped = reducedMotion.matches;
@@ -307,4 +387,5 @@ function setupResults() {
 
 setupVideos();
 setupResults();
+setupTeaser();
 setupFigure();

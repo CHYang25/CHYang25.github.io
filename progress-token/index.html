@@ -122,18 +122,62 @@
           <p>Many vision-language-action (VLA) policies predict an action chunk from the current camera images, robot state, and language instruction. Yet the same instruction and nearly identical observations can call for different actions.</p>
           <p>Consider a robot stirring egg fried rice. Once the first stirring cycle is complete, the robot should start the next one. After the final cycle, the observation looks similar, but this time the robot should stop and lift the ladle. We call this <strong>progress ambiguity</strong>.</p>
         </div>
-        <figure class="comparison medium">
-          <div>
-            <img src="assets/history-2.png" width="398" height="224" loading="lazy" alt="The ladle in the wok early in the task.">
-            <p>After the first cycle</p>
-            <strong>Continue stirring</strong>
+        <figure class="ambiguity medium" data-hold="1.5" data-action="2.7" data-fade="5.667">
+          <div class="teaser" id="ambiguity">
+            <p class="prompt">“Stir the egg fried rice, then lift the ladle.”</p>
+            <div class="timeline" aria-hidden="true">
+              <ol>
+                <li>o<sub>0</sub></li>
+                <li>…</li>
+                <li class="early">o<sub>t<sub>1</sub></sub></li>
+                <li>o<sub>t<sub>1</sub>+1</sub></li>
+                <li>…</li>
+                <li>…</li>
+                <li>o<sub>t<sub>2</sub>−1</sub></li>
+                <li class="final">o<sub>t<sub>2</sub></sub></li>
+                <li>…</li>
+                <li>o<sub>T</sub></li>
+              </ol>
+              <div class="axis">
+                <i class="feed early"></i>
+                <i class="feed final"></i>
+                <span class="now"><i class="early"></i><i class="final"></i></span>
+                <small>time</small>
+              </div>
+            </div>
+            <div class="moments">
+              <p class="when early">Earlier in the task</p>
+              <div class="frame early">
+                <video muted loop playsinline disablepictureinpicture preload="none" width="640" height="360" poster="videos/teaser-early.jpg" src="videos/teaser-early.mp4" aria-label="Wok camera earlier in the task. The ladle keeps circling through the rice."></video>
+              </div>
+              <i class="feed early" aria-hidden="true"></i>
+              <strong class="action early">
+                <svg class="stir" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v6h6"/><path d="M4.6 15.5a8.5 8.5 0 1 0 1.9-8.8L3 11"/></svg>
+                Continue stirring
+              </strong>
+              <p class="when final">After the final cycle</p>
+              <div class="frame final">
+                <video muted loop playsinline disablepictureinpicture preload="none" width="640" height="360" poster="videos/teaser-final.jpg" src="videos/teaser-final.mp4" aria-label="Wok camera after the final cycle. The ladle rises out of the wok."></video>
+              </div>
+              <i class="feed final" aria-hidden="true"></i>
+              <strong class="action final">
+                <svg class="lift" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5.5 10.5 12 4l6.5 6.5"/></svg>
+                Lift the ladle
+              </strong>
+              <span class="approx" aria-hidden="true">≈</span>
+              <p class="alike">Nearly the same observation</p>
+            </div>
           </div>
-          <div>
-            <img src="assets/history-3.png" width="398" height="224" loading="lazy" alt="The ladle in almost the same position after the final turn.">
-            <p>After the final cycle</p>
-            <strong>Lift the ladle</strong>
-          </div>
-          <figcaption><a href="progress-token.pdf#page=1" target="_blank" rel="noopener">Figure 1</a>. Both observations correspond to the same instruction, “Stir the egg fried rice, then lift the ladle.” The correct action depends on how much of the task the robot has completed.</figcaption>
+          <figcaption>
+            <p><a href="progress-token.pdf#page=1" target="_blank" rel="noopener">Figure 1</a>. Progress ambiguity. Two moments from one <em>stir-wok</em> rollout share the same instruction and pause on nearly identical wok-camera views. The correct action depends on how much of the task the robot has completed.</p>
+            <button class="playback" type="button" hidden aria-controls="ambiguity">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path class="pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>
+                <path class="play" d="M3 1.5v13L14 8z"/>
+              </svg>
+              <span>Pause animation</span>
+            </button>
+          </figcaption>
         </figure>
         <div class="copy">
           <p>A single, interpretable progress estimate can summarize the relevant history. Together with the current observation and instruction, this scalar helps the policy decide whether to repeat, advance, or finish.</p>
