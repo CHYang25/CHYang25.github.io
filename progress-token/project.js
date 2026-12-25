@@ -292,7 +292,7 @@ function setupResults() {
       buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       const name = button.querySelector('span').textContent;
       const platform = button.querySelector('small').textContent;
-      selectClip(rollout, button.dataset.clip, `${name} · ${platform} · SmolVLA with progress tokens`);
+      selectClip(rollout, button.dataset.clip, `${name} · ${platform} · SmolVLA without and with progress tokens`);
       metric.textContent = task ? `${name} · ${platform} · Success over ${task <= 3 ? 50 : 20} trials` : overview;
       rows.forEach((row, model) => {
         const value = rates[task][model].toFixed(1) + '%';
