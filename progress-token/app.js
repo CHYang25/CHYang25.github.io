@@ -94,212 +94,33 @@ const trials=[
  ['five','After three placements, the operator lowers the input from 97% to 38% and then raises it over two more lifts.'],
  ['pick','The operator resets the input to 19% after three placements, then increases it to 100%. The robot completes six lifts.'],
  ['stir','The input stays near 48% for about 23 seconds before rising to 100%. The robot lifts the ladle after 44 stirs.'],
- ['live','The slider sets the progress that the policy receives. Below the green zone the robot keeps going. Inside it, the robot finishes. This is prerecorded footage: your input decides which recorded segment plays next.']
+ ['live','One person steers at a time, for up to three minutes.']
 ]
 function clip(v,name){v.pause();v.poster=mediaURL('videos/'+name+'.jpg');v.src=mediaURL('videos/'+name+'.mp4');play(v)}
 function choose(i){
  press(picks,i);triple.pause();pick.pause()
  $('#comparison').hidden=i!==0;$('#chosen').hidden=!i||i===8;$('#live').hidden=i!==8
- live.close()
+ $('#live').replaceChildren()   // closing the live policy frees the robot for the next visitor
  $('#steerNote').innerHTML=(i===0||i===8?'':i===7?'UR10e · π<sub class="model-sub">0.5</sub> · 1.5× playback. ':'ROBOTIS · SmolVLA · 2× playback. ')+trials[i][1]
- if(i===8)live.open();else if(i)clip(pick,'steer-'+trials[i][0]);else jump(triple,0)
+ if(i===8)steerLive();else if(i)clip(pick,'steer-'+trials[i][0]);else jump(triple,0)
 }
-// The visitor's slider re-orders one recorded rollout. At each boundary (a placement or a stir) the
-// footage keeps playing, jumps to the recorded finish, or jumps back to repeat recorded cycles.
-// Two stacked clips make each jump seamless: the hidden one waits, paused, at the frame to jump to.
-function wireLiveSteering(){
- const box=$('#live'),find=s=>box.querySelector(s)
- const stage=find('.stage'),clips=[...box.querySelectorAll('video')],start=find('.start'),status=find('.status')
- const [tally,trained]=find('.tally').children,slider=find('input')
- const applied=find('.applied output'),estimated=find('.estimated output')
- const follow=find('.follow'),pause=find('.pause'),restart=find('.restart'),tasks=[...box.querySelectorAll('.liveTasks button')]
- const words={
-  pick:{one:'lift',many:'lifts',trained:'Trained on 3 lifts',low:'the arm lifts again after each placement',high:'the arm stops after this placement',finishing:'The arm returns to rest.',end:'Every demonstration has three.'},
-  stir:{one:'stir',many:'stirs',trained:'Trained on 10–15 stirs',low:'the robot keeps stirring',high:'the ladle comes out after this stir',finishing:'The ladle comes out.',end:'The demonstrations have 10 to 15.'}
- }
- const sources={}
- let cuts,spec,name='pick'
- let [front,back]=clips
- let phase='idle'     // idle, loading, running, paused, done, failed
- let manual=false     // false while the input follows the estimate
- let steered=false    // the visitor has dragged the slider during this rollout
- let finishing=false
- let next=0           // index of the boundary the footage is heading for
- let count=0          // completed lifts or stirs
- let cued=null        // time the waiting clip is parked at
- let pending=null     // time to jump to as soon as the waiting clip is ready
- let settled=0        // when the last cross-fade is over and the old clip may be moved
- let shown=0          // displayed estimate, eased between estimator updates
- let away=false       // paused because the stage left the screen or the tab was hidden
- let onScreen=true
- let attempt=0        // counts starts and task changes, so a slow load cannot start a stale rollout
- let frame,before
-
- function estimateAt(time){
-  const trace=spec.estimate
-  let i=1
-  while(i<trace.length-1&&trace[i][0]<time)i++
-  const [t0,e0]=trace[i-1],[t1,e1]=trace[i]
-  return e0+(e1-e0)*Math.min(1,Math.max(0,(time-t0)/(t1-t0)))
- }
- // What the policy receives: the slider once the visitor holds it, the estimate otherwise.
- const level=()=>manual?slider.valueAsNumber/100:estimateAt(front.currentTime)
- // Where the footage must continue from at the next boundary, or null to keep playing.
- function destination(stop){
-  const last=spec.bounds.length-1
-  if(stop)return next===last?null:spec.bounds[last]
-  return next===spec.loop.at-1?spec.bounds[spec.loop.to-1]:null
- }
- function message(){
-  if(phase==='failed')return 'The footage did not load. Press play to try again.'
-  if(phase==='loading'||!spec)return 'Loading the recorded footage…'
-  const text=words[name],limit=Math.round(spec.threshold*100)
-  if(phase==='idle')return 'Press play, then drag the slider.'
-  if(phase==='done')return 'Finished after '+count+' '+(count===1?text.one:text.many)+'. '+text.end+(steered?'':' Run it again and drag the slider.')
-  if(finishing)return text.finishing
-  if(!manual)return 'The input follows the estimate. Drag the slider to take over.'
-  return slider.valueAsNumber>=limit?'Input at '+limit+'% or more: '+text.high+'.':'Input below '+limit+'%: '+text.low+'.'
- }
- const write=(el,text)=>{if(el.textContent!==text)el.textContent=text}
- function paint(){
-  const running=phase==='running'||phase==='paused',percent=Math.round(shown*100)+'%'
-  if(!manual)slider.value=Math.round(shown*100)
-  box.style.setProperty('--steer',slider.valueAsNumber/100)
-  box.style.setProperty('--estimate',shown.toFixed(3))
-  write(applied,slider.value+'%');write(estimated,percent)
-  slider.setAttribute('aria-valuetext',slider.value+'%, estimate '+percent)
-  write(tally,count+' '+(count===1?words[name].one:words[name].many));write(status,message())
-  box.classList.toggle('manual',manual);stage.classList.toggle('loading',phase==='loading')
-  slider.disabled=pause.disabled=!running
-  follow.disabled=!running||!manual
-  write(pause,phase==='paused'?'Resume':'Pause')
-  restart.disabled=!running&&phase!=='done'
-  start.hidden=running
-  start.setAttribute('aria-label',phase==='done'?'Run the rollout again':'Start the rollout')
- }
- function swap(){
-  const old=front
-  front=back;back=old
-  play(front)
-  front.classList.add('front');back.classList.remove('front')
-  // The old clip stays underneath, still playing, until the new one has faded in over it.
-  settled=performance.now()+220
-  setTimeout(()=>{if(back===old)old.pause()},200)
-  cued=pending=null
- }
- function tick(now){
-  frame=requestAnimationFrame(tick)
-  const time=front.currentTime
-  shown+=(estimateAt(time)-shown)*Math.min(1,(now-before)/300)
-  before=now
-  if(finishing&&(front.ended||time>=spec.length-.05)){
-   phase='done'
-   cancelAnimationFrame(frame)
-  }else if(!finishing||pending!==null){
-   const stop=level()>=spec.threshold,to=pending??destination(stop)
-   // With no jump due, keep the frame for the other outcome waiting, so a late change of input is immediate.
-   const wait=to??destination(!stop),free=now>settled&&!back.seeking,ready=to===cued&&free&&back.readyState>1
-   if(wait!==null&&wait!==cued&&free){back.currentTime=wait;cued=wait}
-   else if(pending!==null&&ready)swap()
-   else if(pending===null&&time>=spec.bounds[next]-.03){
-    count++
-    finishing=stop
-    if(to!==null){
-     pending=to
-     if(ready)swap();else front.pause()   // hold the matching frame until the other clip is ready
-    }
-    if(!finishing)next=next===spec.loop.at-1?spec.loop.to:next+1
-   }
-  }
-  paint()
- }
- function halt(){cancelAnimationFrame(frame);clips.forEach(v=>v.pause())}
- function resume(){
-  cancelAnimationFrame(frame)
-  phase='running'
-  before=performance.now()
-  if(pending===null)front.play().catch(error=>{
-   // The browser wants a fresh click before it plays video: offer the play button again.
-   if(error.name!=='NotAllowedError')return
-   halt();phase='idle';paint()
-  })
-  frame=requestAnimationFrame(tick)
-  paint()
- }
- const loadCuts=()=>cuts?Promise.resolve():fetch(mediaURL('videos/steer-live.json')).then(r=>r.ok?r.json():Promise.reject()).then(json=>{cuts=json})
- function loadClip(task){
-  // Holding the whole clip in memory makes every jump immediate. Fall back to streaming it.
-  const url=mediaURL('videos/steer-live-'+task+'.mp4')
-  sources[task]||=fetch(url).then(r=>r.ok?r.blob():Promise.reject()).then(blob=>URL.createObjectURL(blob)).catch(()=>{delete sources[task];return url})
-  return sources[task]
- }
- const loaded=v=>v.readyState?Promise.resolve():new Promise((done,fail)=>{
-  v.addEventListener('loadedmetadata',done,{once:true});v.addEventListener('error',fail,{once:true})
+// The real policy, live in a simulator. Its address stays the same, but it is not always on, and
+// only a running one lets this page read from it. The button is hidden otherwise.
+const robot='https://0dd40397ec915e0258.gradio.live'
+const robotIsOn=()=>fetch(robot+'/config').then(r=>r.ok,()=>false)
+function steerLive(){
+ const frame=document.createElement('iframe')
+ frame.title='The trained policy in simulation, steered by you'
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin')
+ frame.src=robot
+ $('#live').append(frame)
+ robotIsOn().then(on=>{
+  if(on||!frame.isConnected)return
+  frame.remove()
+  $('#steerNote').textContent='The robot has gone offline. Please try again later, or choose one of the recorded trials.'
  })
- function reset(){
-  attempt++
-  halt()
-  manual=steered=finishing=away=false
-  next=count=settled=shown=0
-  cued=pending=null
- }
- async function run(){
-  reset()
-  const mine=attempt
-  phase='loading'
-  paint()
-  try{
-   const [url]=await Promise.all([loadClip(name),loadCuts()])
-   if(mine!==attempt)return
-   clips.forEach(v=>{if(v.dataset.task!==name){v.dataset.task=name;v.preload='auto';v.src=url}})
-   await Promise.all(clips.map(loaded))
-  }catch{
-   if(mine===attempt){clips.forEach(v=>delete v.dataset.task);phase='failed';paint()}
-   return
-  }
-  if(mine!==attempt)return
-  spec=cuts[name]
-  box.style.setProperty('--limit',spec.threshold)
-  find('.finishLabel').textContent='Finishes from '+Math.round(spec.threshold*100)+'%'
-  front.classList.remove('front');[front,back]=clips;front.classList.add('front')
-  front.currentTime=0
-  shown=estimateAt(0)
-  resume();watch()
- }
- function select(task){
-  name=task
-  press(tasks,tasks.findIndex(b=>b.dataset.task===task))
-  trained.textContent=words[task].trained
-  clips.forEach(v=>{
-   if(v.dataset.task===task)return
-   delete v.dataset.task
-   v.removeAttribute('src');v.poster=mediaURL('videos/steer-live-'+task+'.jpg');v.load()
-  })
-  run()
- }
- function togglePause(){
-  if(phase==='running'){halt();phase='paused';paint()}
-  else if(phase==='paused'){away=false;resume()}
- }
- function watch(){
-  const visible=onScreen&&!document.hidden
-  if(!visible&&phase==='running'){togglePause();away=true}
-  else if(visible&&away)togglePause()
- }
- tasks.forEach(b=>b.onclick=()=>select(b.dataset.task))
- start.onclick=()=>{if(phase!=='loading')run()}
- restart.onclick=run
- pause.onclick=togglePause
- clips.forEach(v=>v.onclick=togglePause)
- slider.oninput=()=>{manual=steered=true;paint()}
- follow.onclick=()=>{manual=false;paint()}
- document.addEventListener('visibilitychange',watch)
- new IntersectionObserver(([e])=>{onScreen=e.isIntersecting;watch()}).observe(stage)
- // The footage loads only once the visitor reaches for the button.
- $('.tryit').addEventListener('pointerenter',()=>loadClip(name))
- return {open(){onScreen=true;select(name)},close(){reset();phase='idle'}}
 }
-const live=wireLiveSteering()
+robotIsOn().then(on=>{picks[8].hidden=!on})
 picks.forEach((b,i)=>b.onclick=()=>choose(i))
 $('#wokButton').onclick=()=>{choose(7);$('.steerPick').scrollIntoView({block:'start'})}
 function chaptersFor(video,buttons,factor){
@@ -373,7 +194,7 @@ $('#stirResult').onclick=()=>{task(7);$('.eval').scrollIntoView({block:'center'}
 $('#allRates').innerHTML='<thead><tr><th>Task</th><th>Demos</th><th>Vanilla</th><th>ContextVLA</th><th>SeqVLA</th><th>SmolVLA + PT</th><th>π<sub class="model-sub">0.5</sub> + PT</th></tr></thead><tbody>'+data.map(([name,p,,,n,r],i)=>'<tr><td>'+name+' · '+p+'</td><td>'+(n||'—')+'</td>'+r.map(v=>'<td>'+v+'%</td>').join('')+'</tr>').join('')+'</tbody>'
 const pauseOffscreen=new IntersectionObserver(entries=>{for(const e of entries)if(!e.isIntersecting)e.target.pause()})
 ;[taskVideo,pick,overview].forEach(v=>pauseOffscreen.observe(v))
-document.addEventListener('visibilitychange',()=>{if(document.hidden)all('video').forEach(v=>{if(!v.paused&&!v.closest('#live')){v.dataset.resume='1';v.pause()}});else all('video[data-resume]').forEach(v=>{delete v.dataset.resume;play(v)})})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)all('video').forEach(v=>{if(!v.paused){v.dataset.resume='1';v.pause()}});else all('video[data-resume]').forEach(v=>{delete v.dataset.resume;play(v)})})
 
 // Responsive original method figure. Its trace uses a normalized exponential
 // transform. The clock is illustrative, independent of the real rollout videos.

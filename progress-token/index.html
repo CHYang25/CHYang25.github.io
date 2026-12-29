@@ -74,8 +74,8 @@
 <div class="kicker">Test-time steering</div>
 <h2>Trained on 3 lifts. <em>Steered to 1–6.</em></h2>
 <p class="lead">Every demonstration contains exactly three lifts. By changing only the progress input at test time, an operator can make the same policy stop early or keep going.</p>
-<div class="steerPick" role="group" aria-label="Choose a prerecorded rollout">
-<button aria-pressed="true">Compare</button><button>1 lift</button><button>2 lifts</button><button>3 lifts</button><button>4 lifts</button><button>5 lifts</button><button>6 lifts</button><button>44 stirs</button><button class="tryit"><svg aria-hidden="true"><use href="#sliders"/></svg>Steer it yourself</button>
+<div class="steerPick" role="group" aria-label="Choose a rollout">
+<button aria-pressed="true">Compare</button><button>1 lift</button><button>2 lifts</button><button>3 lifts</button><button>4 lifts</button><button>5 lifts</button><button>6 lifts</button><button>44 stirs</button><button class="tryit" hidden><svg aria-hidden="true"><use href="#sliders"/></svg>Steer it yourself</button>
 </div>
 <div id="comparison">
 <div class="triple"><video muted playsinline loop preload="none" poster="videos/triple.jpg" aria-label="Synchronized views of the one, three and six lift trials"><source media="(max-width:660px)" src="videos/stack.mp4"><source src="videos/triple.mp4"></video></div>
@@ -83,22 +83,7 @@
 <div class="transport"><button class="toggle" aria-label="Play comparison"><svg><use href="#play"/></svg></button><input type="range" min="0" max="26.3" value="0" step=".01" aria-label="Seek through lift trials"><span class="time">0:00 / 0:26</span></div>
 </div>
 <div id="chosen" hidden><video controls muted playsinline preload="none" aria-label="Selected rollout with synchronized estimated progress and policy input"></video><div class="legend"><span>Estimated progress</span><span>Policy input</span></div></div>
-<div id="live" hidden>
-<div class="stage">
-<video muted playsinline disablepictureinpicture preload="none" aria-label="Two camera views of the robot, steered by the slider below"></video>
-<video muted playsinline disablepictureinpicture preload="none" aria-hidden="true"></video>
-<p class="tally"><b></b><span></span></p>
-<button class="start"><svg aria-hidden="true"><use href="#play"/></svg></button>
-</div>
-<div class="readouts">
-<div class="liveTasks" role="group" aria-label="Choose a task to steer"><button data-task="pick" aria-pressed="true">Pick and place</button><button data-task="stir" aria-pressed="false">Stir wok</button></div>
-<p class="applied">Policy input <output>0%</output></p><p class="estimated">Estimate <output>0%</output></p>
-<div class="liveButtons"><button class="follow" disabled>Follow estimate</button><button class="pause" disabled>Pause</button><button class="restart" disabled>Restart</button></div>
-</div>
-<div class="steerTrack"><div class="rail" aria-hidden="true"><i class="finish"></i><i class="fill"></i><i class="mark"></i></div>
-<input type="range" min="0" max="100" value="0" disabled aria-label="Progress input to the policy, in percent"></div>
-<div class="ends"><span aria-hidden="true">0%</span><p class="status" role="status"></p><span class="finishLabel"></span></div>
-</div>
+<div id="live" hidden></div>
 <p class="note" id="steerNote">Prerecorded ROBOTIS trials · SmolVLA · 2× playback. Shorter trials hold on their final frame. Select a trial to inspect its progress trace.</p>
 <div class="callout"><img loading="lazy" src="assets/stir-wok.jpg" alt="Two UR10e arms at a wok"><div><h3>From 10–15 stirs to 44</h3><p>An operator held the input to <a class="model-link" href="https://www.pi.website/blog/pi05" target="_blank" rel="noopener">π<sub class="model-sub">0.5</sub></a> at 48% for about 23 seconds. Even as the estimate passed 90%, the robot kept stirring.</p><button class="textlink" id="wokButton">Watch the 44-stir trial</button></div></div>
 </section>
