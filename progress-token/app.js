@@ -178,6 +178,11 @@ function steerLive(){
  })
 }
 robotIsOn().then(on=>{picks[8].hidden=!on})
+// The panel says how tall it is, so its frame never scrolls. style.css holds the height until then.
+addEventListener('message',e=>{
+ const frame=$('#live iframe'),height=e.data?.steerHeight
+ if(frame&&e.source===frame.contentWindow&&e.origin===robot&&height>300&&height<3000)frame.style.height=height+'px'
+})
 picks.forEach((b,i)=>b.onclick=()=>choose(i))
 $('#wokButton').onclick=()=>{
  // 播放器出現在說明面板正上方：先讓面板留在原位，再平順捲到剛好看得到播放器
